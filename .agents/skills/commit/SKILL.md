@@ -59,32 +59,32 @@ Format:
 
 Choosing the right type matters more than it looks: tooling (changelog generators, semver automation) parses these prefixes, and readers scan them to triage history. When in doubt between `feat` and `fix`, ask whether the change corrects unintended behavior (`fix`) or adds intended behavior (`feat`).
 
-Breaking changes get `!` after the type (`feat!: node16のサポートを削除`) or a `BREAKING CHANGE:` footer.
+Breaking changes get `!` after the type (`feat!: 予約APIのレスポンス形式を変更`) or a `BREAKING CHANGE:` footer.
 
 ### Subject
 
 Write the subject in concise Japanese:
 
-- Start with what the commit does, in consistent verbal/nominal style: `ユーザー認証を追加`, `ログアウト時のnullチェックを修正`, `セッションパーサーを抽出`. Pick one style (e.g. 「〜を追加」「〜を修正」) and use it consistently across all commits — parallel phrasing makes `git log` scan like a uniform list of what each commit does.
+- Start with what the commit does, in consistent verbal/nominal style: `天候判定のしきい値を追加`, `キャンセル済み予約の確定を拒否`, `予約の定員判定を抽出`. Pick one style (e.g. 「〜を追加」「〜を修正」) and use it consistently across all commits — parallel phrasing makes `git log` scan like a uniform list of what each commit does.
 - Keep it short: Japanese characters are wide, so aim for roughly 30 characters or fewer. Long subjects get truncated in every UI that shows history.
 - No trailing 句点 (。). A commit subject is a title, not a sentence.
-- Say *what changed* in terms of intent, not mechanics — `サインアップ前にメールアドレスを検証` rather than `フォームにif文を追加`.
+- Say *what changed* in terms of intent, not mechanics — `キャンセル済み予約の確定を拒否` rather than `状態にif文を追加`.
 
 ### Body (optional)
 
 Write a body when the *why* isn't obvious from the diff. The diff already shows what changed; the body is the only place future readers can learn why this approach was chosen, what alternatives were rejected, or what issue it addresses. Wrap at 72 characters, concise Japanese matching the subject's language, plain prose or bullets.
 
-Reference issues/PRs in the body or a footer (`Closes #123`).
+Reference Linear tickets in the body or a footer (e.g. `Closes ABC-123`, the ticket ID format of this workspace). Recent commits in this repo end with a `Co-Authored-By:` trailer line, so keep that trailer at the end of the message.
 
 ## Step 4: Confirm, then execute
 
 Present the full plan before touching anything — the user may have rules requiring confirmation for git mutations, and even without rules, the split is a judgment call they should be able to veto. Show it as a numbered list:
 
 ```
-1. refactor: セッションパーサーを抽出
-   src/session.ts, src/parser.ts (hunks 1-3)
-2. feat: サインアップ前にメールアドレスを検証
-   src/signup.ts, src/signup.test.ts
+1. refactor: 予約の定員判定を抽出
+   src/main.rs (hunks 1-3)
+2. feat: 天候判定のしきい値を追加
+   verification/anneal/src/lib.rs, verification/anneal/request.json
 ```
 
 After approval, execute in order:
@@ -97,6 +97,6 @@ After all commits, run `git log --oneline -<n>` and `git status` to confirm the 
 
 ## Things to watch for
 
-- **Never commit secrets**, `.env` files, or credentials — flag them to the user instead.
+- **Never commit secrets**, `.env` files, or credentials — flag them to the user instead. This repo runs Betterleaks in `.githooks/pre-commit` (enabled per clone with `git config --local core.hooksPath .githooks`, see `docs/quality/secret-scanning.md`) and in CI; if the hook blocks a commit, remove the value rather than bypassing the hook.
 - Don't amend or rewrite published history unless the user explicitly asks.
 - If nothing is staged and the user said "commit", the unit of work is the whole working tree — don't silently ignore untracked files that clearly belong to the change (new source files), but do exclude junk (`.DS_Store`, editor files).
