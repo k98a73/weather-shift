@@ -20,5 +20,6 @@
 | | [infrastructure/cost.md](infrastructure/cost.md) | 月額費用の見込み |
 | | [infrastructure/operations.md](infrastructure/operations.md) | デモ時の起動・停止、予算アラート、デプロイ |
 | 品質 | [quality/testing.md](quality/testing.md) | テスト方針と負荷試験の目標 |
+| | [quality/secret-scanning.md](quality/secret-scanning.md) | 秘密情報のスキャン（Betterleaks）とフックの設定 |
 | 進め方 | [roadmap.md](roadmap.md) | 開発ロードマップ |
 | | [release-checklist.md](release-checklist.md) | 公開前の確認項目と設計判断の記録 |
