@@ -85,3 +85,13 @@ A ticket is not done when the code works — it is done when Linear reflects it.
 ## Recording work in docs/articles
 
 When work hits a snag, fails, or requires non-obvious troubleshooting, record it in `docs/articles/` as raw material for future technical articles. Follow the template at [docs/articles/_template.md](docs/articles/_template.md): one file per service/tool named after it (no dates), topics appended as `##` sections. Never include secrets, account emails, project IDs, or tokens.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in Linear (project: weather-shift). See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
