@@ -149,6 +149,26 @@ private def sI64 (v : BitVec 128) : LocalSlot := .immediate (some (.scalar ⟨.i
 
 private def sBool (v : Bool) : LocalSlot := .immediate (some (.bool v))
 
+/-- An assignment that succeeds at the statement level: the destination is a plain local, the
+rvalue evaluates to `val`, and the write succeeds. -/
+private theorem evalStatement_assign_ok (body : Body) (frame : FrameState) (mem : MemoryState)
+    (cm : CallerMemory) (dst : Place) (rv : Rvalue) (dstTy : MirTy) (val : Val)
+    (ls1 ls2 : List LocalSlot) (mem1 mem2 : MemoryState)
+    (hDst : dst.projection = []) (hTy : Trusted.MirSemantics.getElem? body.locals dst.localId = some dstTy)
+    (hR : evalRvalue body.locals frame.locals mem dstTy rv = .ok (val, ls1, mem1))
+    (hW : writePlace ls1 mem1 dst.localId dstTy val = .ok (ls2, mem2)) :
+    evalStatement body frame mem cm (.assign dst rv) =
+      .step { frames := [{ frame with stmtIdx := frame.stmtIdx + 1, locals := ls2 }],
+              callerMem := cm, mem := mem2 } := by
+  have hE : (!dst.projection.isEmpty) = false := by rw [hDst]; rfl
+  unfold evalStatement
+  dsimp only
+  rw [hE, ite_eq_right (show ¬ ((false : Bool) = true) by decide), hTy]
+  dsimp only
+  rw [hR]
+  dsimp only
+  rw [hW]
+
 /-! ## Statement steps (each its own declaration, so heartbeats are per step)
 
 Built MIR of `can_reserve` (statement index in brackets):
