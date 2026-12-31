@@ -5,7 +5,8 @@
 | 関心ごと | ファイル | 内容 |
 |---|---|---|
 | プロダクト | [product/overview.md](product/overview.md) | 解決する課題、想定利用者、利用の流れ |
-| | [product/features.md](product/features.md) | 実装する機能とアピールできる技術 |
+| | [product/features.md](product/features.md) | 機能と実装方針 |
+| | [product/research.md](product/research.md) | 参考事例と企画の比較 |
 | API | [api/endpoints.md](api/endpoints.md) | エンドポイント一覧 |
 | | [api/weather-risk.md](api/weather-risk.md) | 天候リスク判定 API の仕様 |
 | ドメイン | [domain/reservation-status.md](domain/reservation-status.md) | 予約の状態と状態遷移 |
@@ -20,4 +21,4 @@
 | | [infrastructure/operations.md](infrastructure/operations.md) | デモ時の起動・停止、予算アラート、デプロイ |
 | 品質 | [quality/testing.md](quality/testing.md) | テスト方針と負荷試験の目標 |
 | 進め方 | [roadmap.md](roadmap.md) | 開発ロードマップ |
-| | [portfolio-checklist.md](portfolio-checklist.md) | 採用担当者向けに用意するもの、残したい ADR |
+| | [release-checklist.md](release-checklist.md) | 公開前の確認項目と設計判断の記録 |

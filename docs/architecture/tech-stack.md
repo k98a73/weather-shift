@@ -19,4 +19,4 @@
 | 負荷試験 | k6 | パフォーマンス検証 |
 | コンテナ | Docker / Podman | 再現可能な環境 |
 | CI/CD | GitHub Actions | 自動テスト・デプロイ |
-| インフラ | AWS（Terraform で管理） | 求人で求められる経験に合わせる |
+| インフラ | AWS（Terraform で管理） | 構成の再現と稼働時間に応じた費用管理 |

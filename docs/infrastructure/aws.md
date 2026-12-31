@@ -1,7 +1,7 @@
 # AWS 構成
 
 AWS の新しい無料プラン（クレジット最大 $200・6か月）で、ほぼ月0円で動かす構成です。
-ECS(Fargate)・API Gateway・RDS・ECR・CloudWatch・IAM・VPC・EventBridge・Budgets と、求人でよく見るサービスだけで組みます。
+稼働時間ごとの見積もりは[月額費用](cost.md)、起動と停止の手順は[運用](operations.md)を参照してください。
 すべて Terraform で作り直せるようにします。
 
 ```text
@@ -38,7 +38,3 @@ Client ──HTTPS──▶ API Gateway (HTTP API)
 - タスクへの受信は VPC リンクのセキュリティグループからだけ許可します。パブリック IP があっても外から直接は入れません。
 - タスクの外向きは 443 番だけ開けます（気象 API・ECR・CloudWatch 用）。
 - RDS はインターネットへの経路がないサブネットに置き、タスクからの 5432 番だけ許可します。
-
-## 以前の案との関係
-
-最初の設計では Render Free と Neon Free で月0円にする案でした。求人で求められる AWS の経験を示すため、AWS 構成に変えています。
