@@ -95,3 +95,8 @@ Issues are tracked in Linear (project: weather-shift). See `docs/agents/issue-tr
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+When writing ADRs, follow these rules:
+
+- Do not describe anything that can be learned from the code. An ADR records only the background, reasoning, and commitments that cannot be read from the code.
+- Follow [docs/adr/TEMPLATE.md](docs/adr/TEMPLATE.md) for the format (file name, frontmatter, heading structure, status, and decision date).
