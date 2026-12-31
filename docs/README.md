@@ -1,0 +1,23 @@
+# WeatherShift ドキュメント
+
+天候によって開催が左右されるイベントの予約管理と、代替日程への振替を自動化する API の設計資料です。
+
+| 関心ごと | ファイル | 内容 |
+|---|---|---|
+| プロダクト | [product/overview.md](product/overview.md) | 解決する課題、想定利用者、利用の流れ |
+| | [product/features.md](product/features.md) | 実装する機能とアピールできる技術 |
+| API | [api/endpoints.md](api/endpoints.md) | エンドポイント一覧 |
+| | [api/weather-risk.md](api/weather-risk.md) | 天候リスク判定 API の仕様 |
+| ドメイン | [domain/reservation-status.md](domain/reservation-status.md) | 予約の状態と状態遷移 |
+| 設計 | [design/concurrency-control.md](design/concurrency-control.md) | 同時予約の整合性 |
+| | [design/idempotency.md](design/idempotency.md) | 冪等性の保証 |
+| | [design/external-api-resilience.md](design/external-api-resilience.md) | 外部サービス障害への対応 |
+| アーキテクチャ | [architecture/overview.md](architecture/overview.md) | モジュラーモノリスとレイヤー構成 |
+| | [architecture/directory-structure.md](architecture/directory-structure.md) | ディレクトリ構成 |
+| | [architecture/tech-stack.md](architecture/tech-stack.md) | 技術スタックと選定理由 |
+| インフラ | [infrastructure/aws.md](infrastructure/aws.md) | AWS 構成と ALB・NAT を使わない理由 |
+| | [infrastructure/cost.md](infrastructure/cost.md) | 月額費用の見込み |
+| | [infrastructure/operations.md](infrastructure/operations.md) | デモ時の起動・停止、予算アラート、デプロイ |
+| 品質 | [quality/testing.md](quality/testing.md) | テスト方針と負荷試験の目標 |
+| 進め方 | [roadmap.md](roadmap.md) | 開発ロードマップ |
+| | [portfolio-checklist.md](portfolio-checklist.md) | 採用担当者向けに用意するもの、残したい ADR |
