@@ -103,13 +103,21 @@ WHERE id = $1 AND cancelled_at IS NULL AND reserved_count < capacity;
 
 ## 通知の取り出し
 
+通知作成時に主催者の Webhook 登録があれば `registration_id` を送信予定にコピーします。未登録なら作成しません。再登録時は URL と署名鍵と登録 ID を一緒に更新します。
+
+起動時も通常時も、取り出しのたびに期限切れを先に確定します。
+
 ```sql
+UPDATE deliveries SET status = 'failed'
+WHERE status = 'pending' AND created_at <= now() - interval '24 hours';
+
 UPDATE deliveries SET attempts = attempts + 1, next_attempt_at = now() + interval '1 minute'
 WHERE id IN (
   SELECT d.id FROM deliveries d
   JOIN (
     SELECT id, row_number() OVER (PARTITION BY organizer_id ORDER BY next_attempt_at, id) AS turn
     FROM deliveries WHERE status = 'pending' AND next_attempt_at <= now()
+      AND created_at > now() - interval '24 hours'
   ) q USING (id)
   WHERE d.status = 'pending' AND d.next_attempt_at <= now()
   ORDER BY q.turn, d.next_attempt_at LIMIT 10
@@ -118,6 +126,8 @@ WHERE id IN (
 RETURNING *;
 ```
 
-コミットしてから取り出した分を並行して送り（順に送ると、次の取り出しまでの1分を超えて二重送信になるためです）、結果を別のトランザクションで記録します。送信中はロックを持ちません。記録前に停止すると同じ通知が再び届くため、受け手は `id` で重複を除きます。
+コミット後、送信直前に現在の登録 ID・URL・署名鍵を一緒に読みます。登録がない、ID が違う、作成から24時間以上経過した、または `hold.created` の仮確保 ID がすでに存在しないか期限切れなら、送信せず `failed` にします。照合後は読み取った URL と鍵の組を使い、送信中の再登録で宛先を差し替えません。結果の記録は取り出したときの `attempts` と一致する `pending` 行だけに行います。
+
+取り出した分を並行して送り（順に送ると、次の取り出しまでの1分を超えて二重送信になるためです）、結果を別のトランザクションで記録します。送信中はロックを持ちません。記録前に停止すると同じ通知が再び届くため、受け手は `id` で重複を除きます。
 
 定期処理の1回の実行では、取り出す対象がなくなるまで、取り出し・送信・記録を繰り返します。1回の実行で10件だけ送ると、1日の上限が14,400件になり、送れないまま打ち切られる通知が出るためです。前の実行が続いている間は次を始めません。取り出しは主催者ごとに1件ずつ順に選び、応答しない URL を持つ主催者の通知が、ほかの主催者の通知を待たせないようにします。

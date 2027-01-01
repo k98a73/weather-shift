@@ -57,7 +57,7 @@ POST   /api/v1/reservations/{id}/decline
 PUT    /api/v1/me/webhook
 ```
 
-主催者が通知先の URL を登録します。
+主催者が通知先の URL を登録します。再登録前の通知は新しい送信先へ転送しません。
 
 - 登録できるのは https（443番ポート）の公開アドレスだけです。内部ネットワーク宛ては拒否します。
 - URL の登録時に署名鍵を発行し、[時刻付きの HMAC 署名](external.md#webhook主催者への通知)を付けて送ります。

@@ -89,7 +89,11 @@ sequenceDiagram
     participant J as 定期処理
     participant D as DB
     participant O as 主催者の URL
-    J->>D: 送信時刻になった送信予定を取得
+    J->>D: 期限超過を失敗にし、送信時刻になった予定を取得
+    J->>D: 登録 ID、送信期限、仮確保の有効性を再確認
+    break 送信不可
+        J->>D: 失敗を記録して終了
+    end
     J->>O: POST（署名付き）
     O-->>J: 応答
     J->>D: 成功、次回送信日時、または失敗を記録

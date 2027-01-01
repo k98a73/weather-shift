@@ -84,6 +84,7 @@
 | 列 | 型 | 制約 |
 |---|---|---|
 | organizer_id | uuid | 主キー。users を参照 |
+| registration_id | uuid | 一意。登録のたびに新規発行 |
 | url | text | |
 | secret_ciphertext, secret_nonce | bytea | [署名鍵の暗号化](security.md#署名鍵) |
 | updated_at | timestamptz | |
@@ -94,6 +95,7 @@
 |---|---|---|
 | id | uuid | 主キー。通知の `id` |
 | organizer_id | uuid | users を参照 |
+| registration_id | uuid | 通知作成時の登録 ID。再登録後も残すため外部キーにしない |
 | type | text | [出来事の種類](../api/external.md) |
 | payload | jsonb | |
 | status | text | `pending` / `succeeded` / `failed` |
