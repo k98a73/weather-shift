@@ -99,12 +99,12 @@ python3 -I -B .agents/skills/verify-approval-policy/scripts/replay.py
 | 期待値 | `AGENTS.md` の承認の条件 |
 | `replay.py` | `rust-toolchain.toml` のツールチェーン(確認時 1.100.1) |
 
-同期コミット: `101cc0a5cf5d5b4604c8b2ca27a98290f843528732290c78beee236c0f0a32a7`
+同期コミット: `b13c0ebd1365ec3bb1a21d792ab129c3e4e29081748fd0df14a46d49bdbf8e37`
 
 変更の有無は次で分かる。
 
 ```bash
-git diff 101cc0a5cf5d5b4604c8b2ca27a98290f843528732290c78beee236c0f0a32a7 -- scripts/policy.py AGENTS.md rust-toolchain.toml
+git diff b13c0ebd1365ec3bb1a21d792ab129c3e4e29081748fd0df14a46d49bdbf8e37 -- scripts/policy.py AGENTS.md rust-toolchain.toml
 ```
 
 差分があれば見直しが要る。そのコミットのコードを検証が正しく表していると確かめた後でだけ、同期コミットを進める。
