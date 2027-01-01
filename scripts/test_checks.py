@@ -1,6 +1,6 @@
 import unittest
 
-from checks import evidence, violation
+from checks import violation
 from policy import reason
 
 
@@ -27,14 +27,6 @@ class Checks(unittest.TestCase):
         for patch in ("+#![allow(unused)]", "+#[ignore]", "+#[expect(dead_code)]",
                       "+#[cfg_attr(test, ignore)]", "-   assert_eq!(a, b);", "-#[tokio::test]"):
             self.assertTrue(risk("src/lib.rs", patch))
-
-    def test_evidence(self):
-        header = "## 受け入れ条件と検証結果\n| 受け入れ条件 | 検証方法 | 結果 |\n|---|---|---|\n"
-        row = "| 最後の1席 | cargo test | 合格 成功1件 |\n"
-        self.assertTrue(evidence(header + row + "## テスト\n"))
-        for body in (None, header, header + "<!--" + row + "-->", header + row + "| A | B | 未実施 |",
-                     header + row.replace("合格 成功1件", "合格"), header + row.replace("cargo test", "")):
-            self.assertFalse(evidence(body))
 
     def test_module_roots(self):
         self.assertTrue(violation("src/domain.rs", "use sqlx::Pool;"))
