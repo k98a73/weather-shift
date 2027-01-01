@@ -14,6 +14,9 @@
 | ドメイン | [GLOSSARY.md](../GLOSSARY.md) | 用語 |
 | | [domain/reservation-status.md](domain/reservation-status.md) | 予約の状態と状態遷移 |
 | 設計 | [design/data-model.md](design/data-model.md) | 論理データモデル（ER 図） |
+| | [design/database.md](design/database.md) | テーブル定義とインデックス |
+| | [design/transactions.md](design/transactions.md) | ロックの順序と各操作の更新内容 |
+| | [design/security.md](design/security.md) | 認証、署名鍵、送信先の検査 |
 | | [design/sequences.md](design/sequences.md) | 主要な処理の流れ |
 | | [design/batch.md](design/batch.md) | 定期処理と手動実行 |
 | | [design/concurrency-control.md](design/concurrency-control.md) | 同時予約の整合性 |

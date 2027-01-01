@@ -25,6 +25,8 @@ Client ──HTTPS──▶ API Gateway (HTTP API)
 | 予算 | AWS Budgets |
 | CI/CD | GitHub Actions ＋ OIDC |
 
+API Gateway には毎秒10件、バースト20件のスロットリングを設定します。SSM Parameter Store には DB の接続情報、JWT の鍵、[署名鍵の暗号化](../design/security.md)の鍵を置きます。
+
 ## ALB と NAT Gateway を使わない理由
 
 | 使わないもの | 東京の目安 | 代わり |

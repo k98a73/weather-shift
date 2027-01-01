@@ -1,13 +1,28 @@
 # API 入出力仕様
 
-エンドポイントの一覧は [endpoints.md](endpoints.md) を参照してください。ここでは項目、権限、応答を定めます。値の詳しい検証ルールは詳細設計で決め、OpenAPI に反映します。
+エンドポイントの一覧は [endpoints.md](endpoints.md) を参照してください。ここでは項目、権限、応答を定めます。値の検証ルールは OpenAPI にも反映します。
 
 ## 共通
 
 - 本文は JSON、項目名は snake_case、ID は UUIDv7 です。
 - 日時は RFC 3339 です。保存と応答は UTC です。
 - 認証は `Authorization: Bearer <JWT>` です。有効期限は1時間で、切れたら再ログインします。
-- 一覧は `limit`（既定20、最大100）と `cursor` でページ分割し、`{"items": [], "next_cursor": null}` を返します。
+- 一覧は `limit`（既定20、最大100）と `cursor` でページ分割し、`{"items": [], "next_cursor": null}` を返します。並び順は、イベントが ID、開催枠が開始日時、予約が作成日時です。
+
+### 検証ルール
+
+| 項目 | ルール |
+|---|---|
+| 利用者とイベントの名前 | 前後の空白を除いて1〜100文字 |
+| `description` / `location_name` | 2,000文字以内 / 200文字以内 |
+| `email` | 254文字以内。小文字に揃える |
+| `latitude` / `longitude` | ±90 / ±180 |
+| `max_precipitation_probability` | 0〜100の整数 |
+| `max_wind_speed_mps` | 0より大きく100以下 |
+| `capacity` | 1〜10,000 |
+| 開催枠の日時 | 開始は現在より後、長さは7日以内 |
+| Webhook の `url` | 2,048文字以内の https |
+| `Idempotency-Key` | 1〜255文字 |
 
 ### エラー
 
@@ -24,10 +39,10 @@
 | 403 | `forbidden` | ロールが違う、所有者でない |
 | 404 | `not_found` | 対象がない |
 | 409 | `email_taken` | 登録済みのメール |
-| 409 | `slot_full` / `slot_cancelled` / `slot_started` | 予約できない |
+| 409 | `slot_full` / `slot_cancelled` / `slot_started` | 予約できない（`slot_cancelled` は中止した開催枠やそのイベントの削除でも返す） |
 | 409 | `already_reserved` / `hold_exists` | 予約済み / 同じ開催枠に仮確保がある |
 | 409 | `invalid_state` / `hold_expired` | 状態に合わない操作 / 仮確保の期限切れ |
-| 409 | `has_reservations` / `capacity_too_small` | 削除や日時変更ができない / 定員が不足 |
+| 409 | `has_reservations` / `capacity_too_small` | 予約や仮確保があり削除や日時変更ができない / 定員が不足 |
 | 409 | `idempotency_conflict` | 同じキーで内容が違う |
 
 ## 認証

@@ -1,0 +1,95 @@
+# トランザクションとロック
+
+分離レベルは READ COMMITTED です。
+
+## ロックの順序
+
+同じイベント内の複数の開催枠や予約にまたがる処理は、最初にイベントの行をロックして、イベント内で直列にします。
+
+```sql
+SELECT id FROM events WHERE id = $1 FOR NO KEY UPDATE;
+```
+
+ロックの後で対象を読み直し、条件を確かめてから更新します。順序は、イベント、開催枠、予約と仮確保の順です。
+
+| イベント行をロックする | ロックしない |
+|---|---|
+| 中止、振替の承認・辞退、予約の取消、仮確保と振替待ちの期限切れ、再割り当て、予約の完了、イベントと開催枠の変更・削除、天候判定の保存 | 新規予約、参照、通知の送信 |
+
+新規予約は開催枠1行だけを取り合うため、イベント行を待ちません。定期処理は、対象1件（またはイベント1件）ごとに別のトランザクションにします。
+
+## 予約
+
+1. 冪等性キーを `INSERT ... ON CONFLICT DO NOTHING` で登録します。同じキーの処理中の要求があれば、ここで終了を待ちます。登録できなければ保存済みの内容と比べ、一致すれば保存した応答を返し、違えば `idempotency_conflict` にします。
+2. 枠を1つ確保します。
+
+   ```sql
+   UPDATE event_slots SET reserved_count = reserved_count + 1
+   WHERE id = $1 AND cancelled_at IS NULL AND starts_at > now() AND reserved_count < capacity
+   RETURNING id;
+   ```
+
+   0件なら開催枠を読み、`not_found`、`slot_cancelled`、`slot_started`、`slot_full` の順に判定します。
+3. 参加者がこの開催枠の仮確保を持っていれば `hold_exists` にします。
+4. 予約を追加します。一意制約の違反は `already_reserved` です。
+5. 操作履歴と応答を保存します。
+
+失敗した場合は全体を取り消すため、冪等性キーは残りません。
+
+## 仮確保の割り当て
+
+イベント行をロックした状態で、席が空いた操作や中止と同じトランザクションで実行します。
+
+対象は、仮確保がなく `waiting_since` から14日たっていない `reschedule_pending` の予約です。`created_at, id` の順に、次の条件を満たす開催枠を `starts_at, id` の順に試します。
+
+- 同じイベントで、中止されていない
+- 元の開催枠より後に始まり、開始まで24時間より長い
+- [有効な天候判定](#有効な天候判定)が `unmet` でない
+- 参加者がその開催枠の有効な予約も仮確保も持っていない
+
+```sql
+UPDATE event_slots SET reserved_count = reserved_count + 1
+WHERE id = $1 AND cancelled_at IS NULL AND reserved_count < capacity;
+```
+
+更新できたら、同じ参加者の予約がないことを読み直します（開催枠のロックを待つ間に、新規予約が確定することがあるためです）。あれば加算を戻して次の候補へ進みます。なければ期限 `min(now() + 48時間, starts_at - 24時間)` の仮確保を追加します。
+
+## 各操作
+
+| 操作 | 条件 | 更新 |
+|---|---|---|
+| 中止 | 未中止で終了前（違えば `invalid_state`） | 開催枠を中止。確定予約を `reschedule_pending`（`waiting_since = now()`）に変更。この枠を振替先にした仮確保を外して減算。割り当て |
+| 承認 | `reschedule_pending` で仮確保があり、期限内 | 元の枠を減算。予約の開催枠を振替先にして `confirmed`。仮確保を削除 |
+| 辞退 | 同上 | 予約を取消。仮確保を削除し、元の枠と振替先を減算。割り当て |
+| 取消（確定予約） | 開始前 | 予約を取消して減算。割り当て |
+| 取消（振替中） | いつでも | 辞退と同じ。通知は送らない |
+| 仮確保の期限切れ | `expires_at <= now()` | 辞退と同じ |
+| 振替待ちの期限切れ | 仮確保がなく `waiting_since <= now() - 14日` | 予約を取消して元の枠を減算 |
+| 定員の変更 | 新しい定員が `reserved_count` 以上 | 定員を更新。増えたら割り当て |
+| 日時の変更 | 有効な予約も仮確保もない | 日時と `assessment_reset_at` を更新 |
+| 削除 | 未中止で、予約（取消済みを含む）も仮確保もない | 開催枠を削除。イベントは全開催枠が条件を満たすときだけ削除 |
+
+取消済みと完了の予約は `waiting_since` を NULL にします。通知の送信予定と操作履歴は、各操作と同じトランザクションで保存します。中止で仮確保できなかった予約と、仮確保を外して選び直せなかった予約には `reservation.waiting` を送ります。
+
+## 有効な天候判定
+
+開催枠の判定のうち、`result <> 'pending'` で、`assessed_at` がイベントと開催枠の `assessment_reset_at` 以後の、最新の1件です。なければ未判定です。振替先の判断と、通知するかどうかに使います。
+
+## 天候判定の保存
+
+気象 API はトランザクションの外で呼びます。呼ぶ前に読んだ2つの `assessment_reset_at` と中止の有無を、保存時にイベント行をロックして読み直し、変わっていれば結果を捨てます。
+
+直前の有効な判定が `unmet` でなく、今回が `unmet` なら `weather.unmet` の送信予定を追加します。保存後、そのイベントの振替待ちを割り当てます。
+
+## 通知の取り出し
+
+```sql
+UPDATE deliveries SET attempts = attempts + 1, next_attempt_at = now() + interval '1 minute'
+WHERE id IN (
+  SELECT id FROM deliveries WHERE status = 'pending' AND next_attempt_at <= now()
+  ORDER BY next_attempt_at LIMIT 10 FOR UPDATE SKIP LOCKED
+)
+RETURNING *;
+```
+
+コミットしてから送り、結果を別のトランザクションで記録します。送信中はロックを持ちません。記録前に停止すると同じ通知が再び届くため、受け手は `id` で重複を除きます。

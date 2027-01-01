@@ -10,9 +10,9 @@
 | `hourly` | `precipitation_probability,wind_speed_10m,temperature_2m` |
 | `wind_speed_unit` | `ms` |
 | `timezone` | `GMT` |
-| `start_hour`, `end_hour` | 開催枠の開始から終了まで |
+| `start_hour`, `end_hour` | 開始を正時に切り捨てた時刻と、終了を正時に切り上げた時刻 |
 
-判定には降水確率と風速の最大値を使います。気温は参考表示だけです。時間の境界の扱いは詳細設計で決めます。取得できないときは[判定保留](../design/external-api-resilience.md)にします。
+判定には降水確率と風速の最大値を使います。気温は参考表示だけです。使う時刻は[判定ルール](weather-risk.md#判定ルール)を参照してください。取得できないときは[判定保留](../design/external-api-resilience.md)にします。
 
 ## Webhook（主催者への通知）
 
@@ -30,7 +30,8 @@
 ```
 
 - `POST` で JSON を送り、2xx を成功とします。
-- `X-WeatherShift-Signature` ヘッダーに、本文の HMAC-SHA256 を付けます。署名の形式は詳細設計で決めます。
+- `X-WeatherShift-Signature: t=<UNIX 秒>,v1=<16進>` を付けます。`v1` は `<t>.<本文>` の HMAC-SHA256 で、鍵は登録時に返す `secret`（32バイトの16進文字列）をデコードした値です。`t` は送信のたびに更新します。受け手は古い `t`（目安は5分超）を拒否します。
+- タイムアウトは10秒です。
 - 再送で同じ通知が2回届くことがあるため、受け手は `id` で重複を除きます。
 - 再送と打ち切りの条件は [endpoints.md](endpoints.md#通知) を参照してください。
 - Webhook を登録していない主催者には送りません。
