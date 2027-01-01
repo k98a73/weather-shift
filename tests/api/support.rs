@@ -11,8 +11,7 @@ use weather_shift::app;
 
 pub struct TestApp {
     address: SocketAddr,
-    // 破棄するとサーバーが止まり、使い捨て DB を削除できるようになる。
-    _server: JoinSet<io::Result<()>>,
+    _stops_on_drop: JoinSet<io::Result<()>>,
 }
 
 impl TestApp {
@@ -24,7 +23,7 @@ impl TestApp {
         server.spawn(async move { axum::serve(listener, router).await });
         Self {
             address,
-            _server: server,
+            _stops_on_drop: server,
         }
     }
 

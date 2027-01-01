@@ -10,7 +10,6 @@ yanked = "deny"
 allow = [
     "MIT",
     "Apache-2.0",
-    # axum・SQLx・utoipa の間接依存に必要（K98-101 で承認）。
     "Unicode-3.0",
     "Zlib",
     "BSD-3-Clause",
