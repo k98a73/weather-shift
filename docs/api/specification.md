@@ -39,6 +39,7 @@
 | 403 | `demo_restricted` | 公開デモでの新規登録・Webhook 登録（変更を含む） |
 | 403 | `forbidden` | ロールが違う、所有者でない |
 | 404 | `not_found` | 対象がない |
+| 405 | `method_not_allowed` | パスが対応していないメソッド |
 | 409 | `email_taken` | 登録済みのメール |
 | 409 | `slot_full` / `slot_cancelled` / `slot_started` | 予約できない（`slot_cancelled` は中止した開催枠やそのイベントの削除でも返す） |
 | 409 | `already_reserved` / `hold_exists` | 予約済み / 同じ開催枠に仮確保がある |
