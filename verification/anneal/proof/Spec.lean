@@ -1,5 +1,5 @@
--- Draft specification for `can_reserve` (verification/anneal/src/lib.rs), written by hand
--- from the fresh-latch `proof/Spec.lean` pattern. It has not been checked by Lean or by Anneal.
+-- Specification for `can_reserve` (verification/anneal/src/lib.rs), written by hand
+-- from the fresh-latch `proof/Spec.lean` pattern.
 module
 prelude
 public import Trusted.MirSemantics

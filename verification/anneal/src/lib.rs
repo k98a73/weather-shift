@@ -2,14 +2,13 @@
 //!
 //! The design accepts a reservation only when `reserved_count < capacity`, which it checks in
 //! SQL as part of `UPDATE events SET reserved_count = reserved_count + 1 WHERE ... AND
-//! reserved_count < capacity`. This function states the same predicate. Both operands are
-//! widened to i64 so the comparison cannot overflow for any i32 input.
+//! reserved_count < capacity`. This function states the same predicate.
 //!
 //! This is not linked to the SQL or to the application code. Anneal checks only this function.
 
 /// Returns whether one more reservation fits: `reserved_count < capacity`.
 pub fn can_reserve(reserved_count: i32, capacity: i32) -> bool {
-    (reserved_count as i64) < (capacity as i64)
+    reserved_count < capacity
 }
 
 #[cfg(test)]
