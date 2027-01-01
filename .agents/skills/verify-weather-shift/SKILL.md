@@ -12,7 +12,7 @@ description: WeatherShift（Rust/Axum + PostgreSQL の HTTP API）を実際に�
 ## 前提
 
 - `cargo` と `curl`、`python3`
-- PostgreSQL 18 のバイナリ。既定は `/opt/homebrew/opt/postgresql@18/bin`（`brew install postgresql@18`）。別の場所なら `PG_BIN` で指定する。
+- PostgreSQL 18 のバイナリ。既定は `/opt/homebrew/opt/postgresql@18/bin`（`brew install postgresql@18`）。別の場所なら `launch` 時に `PG_BIN` で指定する。以降のコマンドは起動時に保存したパスを使う。
 
 Docker は要らない。`compose.yaml` と `Dockerfile` の経路はこのスキルでは確認しない。
 
@@ -86,4 +86,4 @@ Swagger UI の見た目を確認するときは、Browser ペインで `<url>/sw
 $V cleanup <run>
 ```
 
-この run が起動したアプリと PostgreSQL だけを止め、`state/` を削除する。プロセス名で kill しない。確認に失敗した場合も実行する。
+この run が起動したアプリと PostgreSQL だけを止め、`state/` を削除する。プロセス名で kill しない。動作確認に失敗した場合も実行する。PostgreSQL の状態確認や停止に失敗すると、`state/` を残して異常終了する。

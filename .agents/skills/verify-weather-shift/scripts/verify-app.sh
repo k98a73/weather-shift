@@ -54,8 +54,12 @@ stop_app() {
 
 cleanup() {
     stop_app
-    if db_running; then
-        "$pg_bin/pg_ctl" -D "$state/pg" -w -m fast stop >/dev/null
+    if [ -d "$state/pg" ]; then
+        if db_running; then
+            "$pg_bin/pg_ctl" -D "$state/pg" -w -m fast stop >/dev/null || die "could not stop PostgreSQL; kept $state"
+        elif [ "$?" -ne 3 ]; then
+            die "could not check PostgreSQL with $pg_bin/pg_ctl; kept $state"
+        fi
     fi
     rm -rf "$state"
     echo "cleaned up; evidence kept in $evidence"
@@ -63,12 +67,14 @@ cleanup() {
 
 launch() {
     [ -x "$pg_bin/pg_ctl" ] || die "PostgreSQL 18 not found at $pg_bin (set PG_BIN)"
+    pg_bin="$(cd "$pg_bin" && pwd -P)"
     run="$(date +%Y%m%d-%H%M%S)-$$"
     state="$base/$run/state"
     evidence="$base/$run/evidence"
     mkdir -p "$state" "$evidence"
     trap 'status=$?; [ $status -eq 0 ] || cleanup >&2; exit $status' EXIT
 
+    printf '%s\n' "$pg_bin" >"$state/pg.bin"
     (cd "$root" && cargo build --locked --quiet)
     cp "$root/target/debug/weather-shift" "$state/weather-shift"
     {
@@ -144,6 +150,9 @@ shift
 state="$base/$run/state"
 evidence="$base/$run/evidence"
 [ -d "$state" ] || die "unknown or already cleaned run: $run"
+if [ -f "$state/pg.bin" ]; then
+    pg_bin="$(cat "$state/pg.bin")"
+fi
 
 case "$command" in
     doctor) doctor ;;
