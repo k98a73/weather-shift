@@ -8,16 +8,25 @@ import sys
 PROTECTED = re.compile(
     r"(^|/)(AGENTS\.md|CLAUDE\.md|\.agents|\.claude|\.codex|\.github|\.githooks|"
     r"\.cargo|\.mcp\.json|\.betterleaksignore|skills-lock\.json|scripts|verification|"
-    r"deny\.toml|clippy\.toml|rust-toolchain[^/]*|build\.rs|migrations?|database(\.rs)?|"
+    r"deny\.toml|\.?clippy\.toml|rust-toolchain[^/]*|build\.rs|migrations?|database(\.rs)?|"
     r"infra|terraform|iam|Dockerfile[^/]*|compose[^/]*|openapi[^/]*)(/|$)"
     r"|^docs/(agents|adr|api|infrastructure|quality|product|architecture|design|domain)/"
     r"|^(GLOSSARY|docs/roadmap|docs/release-checklist)\.md$|\.(sql|tf|tfvars|tf\.json)$", re.I
 )
-SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(allow|expect|ignore|cfg_attr)\b")
+SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(?:r#)?(allow|expect|ignore|cfg_attr)\b")
 # #[cfg(test)] はテストを置くたびに増えるため除く。
-CFG = re.compile(r"#\s*!?\s*\[\s*cfg\b(?!\s*\(\s*test\s*\)\s*\])")
+CFG = re.compile(r"#\s*!?\s*\[\s*(?:r#)?cfg\b(?!\s*\(\s*test\s*\)\s*\])")
+# 属性の記号の間のコメント。中身を解釈せず、コメントがあるだけで確認に回す。
+COMMENTED_ATTRIBUTE = re.compile(r"#\s*(?:!\s*)?(?:\[\s*)?/[/*]")
+# 行を足すだけでテストを実行させなくする書き方。
+DISABLING = re.compile(r"/\*|^[ \t]*return(?:[ \t]+Ok\(\(\)\))?[ \t]*;", re.M)
 # テストの実行対象を変える Cargo の設定。
-TARGETS = re.compile(r"\b(autotests|autobins|autolib|harness|required-features)\b|(?<![\w-])test\s*=")
+TARGETS = re.compile(
+    r"""\b(autotests|autobins|autolib|harness|required-features)\b"""
+    r"""|(?<![\w-])["']?(?:doc)?test["']?\s*="""
+    # テスト対象の定義と、その参照先の差し替え。
+    r"""|\[\[\s*["']?test["']?\s*\]\]|^\s*["']?path["']?\s*=""", re.M
+)
 SCAN_ALLOW = re.compile(r"(betterleaks|gitleaks):allow")
 
 
@@ -25,6 +34,9 @@ def reason(change):
     name = change["filename"]
     if any(PROTECTED.search(path) for path in (name, change.get("previous_filename", ""))):
         return "protected path"
+    previous = change.get("previous_filename", "")
+    if previous.startswith("tests/") or (previous.endswith(".rs") and not name.endswith(".rs")):
+        return "possible test removal"
     patch = change.get("patch")
     if patch is None:
         return "missing diff"
@@ -37,11 +49,13 @@ def reason(change):
     if name.startswith("tests/") and change["deletions"]:
         return "possible test removal"
     if name.endswith(".rs"):
-        if SUPPRESSION.search(added) or CFG.search(added):
+        if SUPPRESSION.search(added) or CFG.search(added) or COMMENTED_ATTRIBUTE.search(added):
             return "lint or test suppression"
+        if DISABLING.search(added):
+            return "possible test disabling"
         if change["deletions"] and (
             change["status"] in ("removed", "renamed")
-            or re.search(r"^-[ \t]*(?:#.*test|.*\b(?:assert\w*|panic|matches)\s*!|.*\bfn test_|(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+\w+[ \t]*;)", patch, re.M)
+            or re.search(r"^-[ \t]*(?:#.*test|.*\b(?:(?:debug_)?assert\w*|panic|matches|unreachable)\s*!|.*\bfn test_|(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+\w+[ \t]*;)", patch, re.M)
         ):
             return "possible test removal"
     return None
