@@ -1,0 +1,36 @@
+# 外部連携
+
+## Open-Meteo（予報の取得）
+
+`GET https://api.open-meteo.com/v1/forecast`
+
+| パラメータ | 値 |
+|---|---|
+| `latitude`, `longitude` | イベントの位置 |
+| `hourly` | `precipitation_probability,wind_speed_10m,temperature_2m` |
+| `wind_speed_unit` | `ms` |
+| `timezone` | `GMT` |
+| `start_hour`, `end_hour` | 開催枠の開始から終了まで |
+
+判定には降水確率と風速の最大値を使います。気温は参考表示だけです。時間の境界の扱いは詳細設計で決めます。取得できないときは[判定保留](../design/external-api-resilience.md)にします。
+
+## Webhook（主催者への通知）
+
+| type | 出来事 | data |
+|---|---|---|
+| `weather.unmet` | 開催条件を満たさなくなった | `event_id`, `slot_id`, `reasons` |
+| `hold.created` | 仮確保した | `reservation_id`, `from_slot_id`, `to_slot_id`, `expires_at`, `participant` |
+| `reservation.waiting` | 振替待ちになった | `reservation_id`, `from_slot_id`, `participant` |
+| `reservation.cancelled` | 振替できずキャンセルになった | `reservation_id`, `reason`（`declined` / `hold_expired` / `waiting_expired`）, `participant` |
+
+`participant` は `{name, email}` です。
+
+```json
+{"id": "<UUIDv7>", "type": "hold.created", "occurred_at": "2027-01-01T00:00:00Z", "data": {}}
+```
+
+- `POST` で JSON を送り、2xx を成功とします。
+- `X-WeatherShift-Signature` ヘッダーに、本文の HMAC-SHA256 を付けます。署名の形式は詳細設計で決めます。
+- 再送で同じ通知が2回届くことがあるため、受け手は `id` で重複を除きます。
+- 再送と打ち切りの条件は [endpoints.md](endpoints.md#通知) を参照してください。
+- Webhook を登録していない主催者には送りません。

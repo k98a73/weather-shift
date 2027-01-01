@@ -1,6 +1,6 @@
 # エンドポイント一覧
 
-ベースパスは `/api/v1` です。
+ベースパスは `/api/v1` です。項目、権限、応答は [API 入出力仕様](specification.md)を参照してください。
 
 ## 認証
 
@@ -42,6 +42,7 @@ GET    /api/v1/slots/{id}/reservations
 
 ```http
 GET    /api/v1/slots/{id}/weather-risk
+POST   /api/v1/slots/{id}/weather-risk
 GET    /api/v1/slots/{id}/alternatives
 POST   /api/v1/slots/{id}/cancel
 POST   /api/v1/reservations/{id}/confirm
@@ -74,4 +75,4 @@ utoipa で OpenAPI を生成し、Swagger UI で動作を確認できるよう�
 
 ## アクセス制御と参照操作
 
-アカウントは登録時に主催者か参加者のどちらかを選びます。イベントと開催枠の GET は認証なしで使え、そのほかは認証が必要です。更新時はロールと対象の所有者を確認します。天候判定と代替日程の GET は予約を変更せず、枠も確保しません。満席や判定保留時の応答形式は OpenAPI に明記します。
+アカウントは登録時に主催者か参加者のどちらかを選びます。イベント、開催枠、天候判定、代替日程の GET は認証なしで使え、そのほかは認証が必要です。更新時はロールと対象の所有者を確認します。天候判定と代替日程の GET は予約を変更せず、枠も確保しません。満席や判定保留時の応答形式は OpenAPI に明記します。

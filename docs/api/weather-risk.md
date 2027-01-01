@@ -1,15 +1,17 @@
 # 天候リスク判定 API
 
 ```http
-GET /api/v1/slots/123/weather-risk
+GET  /api/v1/slots/{id}/weather-risk   # 保存済みの最新の判定を返す
+POST /api/v1/slots/{id}/weather-risk   # 主催者がいま判定する
 ```
 
 ## レスポンス例
 
 ```json
 {
-  "slot_id": 123,
-  "event_id": 10,
+  "slot_id": "01946b1e-7c00-7000-8000-000000000001",
+  "event_id": "01946b1e-7c00-7000-8000-000000000002",
+  "assessed_at": "2027-01-01T00:00:00Z",
   "event_name": "Outdoor Music Festival",
   "weather": {
     "precipitation_probability": 85,
@@ -24,13 +26,19 @@ GET /api/v1/slots/123/weather-risk
   ],
   "alternatives": [
     {
-      "slot_id": 124,
+      "slot_id": "01946b1e-7c00-7000-8000-000000000003",
       "available_slots": 12,
       "risk_level": "low"
     }
   ]
 }
 ```
+
+| 状況 | `risk_level` | `recommendation` |
+|---|---|---|
+| 開催条件を満たす | `low` | `proceed` |
+| 満たさない | `high` | `reschedule` |
+| 判定保留、未判定、対象外 | `null` | `null` |
 
 ## 判定ルール
 

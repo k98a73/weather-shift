@@ -3,7 +3,7 @@
 予約 API で通信がタイムアウトし、クライアントが同じリクエストを再送しても、予約が重複しない仕組みにします。
 
 ```http
-POST /api/v1/slots/123/reservations
+POST /api/v1/slots/{id}/reservations
 Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
 ```
 
