@@ -45,8 +45,9 @@ sequenceDiagram
     O->>A: POST /slots/{id}/cancel
     rect rgb(128, 128, 128, 0.15)
         A->>D: 開催枠を中止
-        A->>D: 予約を ReschedulePending に変更
-        A->>D: この開催枠を振替先にした仮確保を外す
+        A->>D: この枠への期限切れの仮確保は予約ごと取消
+        A->>D: この枠の確定予約を ReschedulePending に変更
+        A->>D: この枠への有効な仮確保を解除
         A->>D: 予約順に仮確保、空きがなければ振替待ち
         A->>D: 送信予定と操作履歴を保存
     end
@@ -60,15 +61,19 @@ sequenceDiagram
     actor P as 参加者
     participant A as API
     participant D as DB
-    P->>A: POST /reservations/{id}/confirm または decline
+    P->>A: POST /reservations/{id}/confirm または decline（hold_id 必須）
     rect rgb(128, 128, 128, 0.15)
+        A->>D: ロック後に状態、仮確保 ID と期限を照合
+        break 不一致または期限切れ
+            A-->>P: 409（変更なし）
+        end
         alt 承認
-            A->>D: 元の枠を解放し、予約を振替先で確定
+            A->>D: 元の枠を解放し、振替先で確定して waiting_since をクリア
         else 辞退
             A->>D: 予約をキャンセルし、仮確保を解放
             A->>D: 次の振替待ちを仮確保
         end
-        A->>D: 送信予定と操作履歴を保存
+        A->>D: 必要な送信予定と操作履歴を保存
     end
     A-->>P: 200 予約
 ```

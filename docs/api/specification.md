@@ -41,6 +41,7 @@
 | 409 | `email_taken` | 登録済みのメール |
 | 409 | `slot_full` / `slot_cancelled` / `slot_started` | 予約できない（`slot_cancelled` は中止した開催枠やそのイベントの削除でも返す） |
 | 409 | `already_reserved` / `hold_exists` | 予約済み / 同じ開催枠に仮確保がある |
+| 409 | `hold_changed` | 振替中だが仮確保がない、または ID が異なる。予約を再取得し、再確認する |
 | 409 | `invalid_state` / `hold_expired` | 状態に合わない操作 / 仮確保の期限切れ |
 | 409 | `has_reservations` / `capacity_too_small` | 予約や仮確保があり削除や日時変更ができない / 定員が不足 |
 | 409 | `idempotency_conflict` | 有効期間内に同じキーで内容が違う |
@@ -73,7 +74,7 @@
 ## 予約
 
 予約: `{id, slot_id, status, created_at, hold}`
-`status` は `confirmed` / `reschedule_pending` / `cancelled` / `completed`、`hold` は `{slot_id, expires_at}` または `null` です。
+`status` は `confirmed` / `reschedule_pending` / `cancelled` / `completed`、`hold` は `{id, slot_id, expires_at}` または `null` です。
 
 | API | 権限 | 入力 | 成功時 |
 |---|---|---|---|
@@ -82,8 +83,8 @@
 | `DELETE /reservations/{id}` | 本人 | — | 200 取消後の予約 |
 | `GET /me/reservations` | 参加者 | — | 200 一覧 |
 | `GET /slots/{id}/reservations` | 所有者 | — | 200 一覧（予約に `participant: {name, email}` を追加） |
-| `POST /reservations/{id}/confirm` | 本人 | — | 200 振替先で確定した予約 |
-| `POST /reservations/{id}/decline` | 本人 | — | 200 キャンセルになった予約 |
+| `POST /reservations/{id}/confirm` | 本人 | `hold_id`（必須、画面で確認した `hold.id`） | 200 振替先で確定した予約 |
+| `POST /reservations/{id}/decline` | 本人 | `hold_id`（必須、画面で確認した `hold.id`） | 200 キャンセルになった予約 |
 
 ## 天候判定・中止・振替
 
@@ -93,7 +94,7 @@
 |---|---|---|---|
 | `GET /slots/{id}/weather-risk` | 不要 | 保存済みの最新の判定を返します。気象 API は呼びません | 200 |
 | `POST /slots/{id}/weather-risk` | 所有者 | いま判定して保存し、必要なら通知します。開始72時間以内で、開催条件がある開催枠だけです（それ以外は `invalid_state`） | 200 |
-| `GET /slots/{id}/alternatives` | 不要 | 振替先の候補 `{slot_id, starts_at, available_slots, risk_level}` | 200 |
+| `GET /slots/{id}/alternatives` | 不要 | 開始まで30時間以上ある振替先の候補 `{slot_id, starts_at, available_slots, risk_level}` | 200 |
 | `POST /slots/{id}/cancel` | 所有者 | 中止を確定し、振替を始めます。終了前の開催枠だけです | 200 開催枠 |
 
 ## 通知とヘルスチェック

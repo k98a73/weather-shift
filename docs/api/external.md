@@ -19,14 +19,26 @@
 | type | 出来事 | data |
 |---|---|---|
 | `weather.unmet` | 開催条件を満たさなくなった | `event_id`, `slot_id`, `reasons` |
-| `hold.created` | 仮確保した | `reservation_id`, `from_slot_id`, `to_slot_id`, `expires_at`, `participant` |
+| `hold.created` | 仮確保した | `reservation_id`, `hold_id`, `from_slot_id`, `to_slot_id`, `expires_at`, `participant` |
 | `reservation.waiting` | 振替待ちになった | `reservation_id`, `from_slot_id`, `participant` |
 | `reservation.cancelled` | 振替できずキャンセルになった | `reservation_id`, `reason`（`declined` / `hold_expired` / `waiting_expired`）, `participant` |
 
 `participant` は `{name, email}` です。
 
 ```json
-{"id": "<UUIDv7>", "type": "hold.created", "occurred_at": "2027-01-01T00:00:00Z", "data": {}}
+{
+  "id": "01946b1e-7c00-7000-8000-000000000001",
+  "type": "hold.created",
+  "occurred_at": "2027-01-01T00:00:00Z",
+  "data": {
+    "reservation_id": "01946b1e-7c00-7000-8000-000000000002",
+    "hold_id": "01946b1e-7c00-7000-8000-000000000003",
+    "from_slot_id": "01946b1e-7c00-7000-8000-000000000004",
+    "to_slot_id": "01946b1e-7c00-7000-8000-000000000005",
+    "expires_at": "2027-01-01T06:00:00Z",
+    "participant": {"name": "デモ参加者", "email": "demo@example.com"}
+  }
+}
 ```
 
 - `POST` で JSON を送り、2xx を成功とします。

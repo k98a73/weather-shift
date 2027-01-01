@@ -60,7 +60,8 @@
 
 | 列 | 型 | 制約 |
 |---|---|---|
-| reservation_id | uuid | 主キー。reservations を参照 |
+| id | uuid | 主キー。再割り当てのたびに新規発行 |
+| reservation_id | uuid | 一意。reservations を参照 |
 | slot_id | uuid | 振替先。event_slots を参照 |
 | expires_at | timestamptz | |
 
