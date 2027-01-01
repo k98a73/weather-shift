@@ -15,7 +15,7 @@ if ! betterleaks stdin --help 2>&1 | grep -q -- '--git-diff'; then
     exit 1
 fi
 
-if ! git diff --cached --no-color -U0 | betterleaks stdin --git-diff --ignore-file=.betterleaksignore --no-banner --no-color --redact -l warn; then
+if ! git diff --cached --no-ext-diff --no-textconv --no-color -U0 | betterleaks stdin --git-diff --ignore-file=.betterleaksignore --no-banner --no-color --redact -l warn; then
     printf '%s\n' '' 'Betterleaks: 秘密情報らしき文字列を検出したため、コミットを中止しました。' \
         '値を削除するか、誤検知であれば内容を確認してから再度コミットしてください。' >&2
     exit 1
