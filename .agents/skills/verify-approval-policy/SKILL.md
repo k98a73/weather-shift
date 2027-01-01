@@ -85,6 +85,7 @@ python3 -I -B .agents/skills/verify-approval-policy/scripts/replay.py
 次は調べていない。
 
 - 意味を弱める書き換え(期待値を緩める、テストの入力を減らすなど)
+- 追加だけでテストを実行させない書き方のうち、`std::process::exit(0);`、`if false {` などは承認なしで通る。書き方を1つずつ追っても塞ぎきれないため、判定を増やさず限界として受け入れる
 - GitHub が返す差分の形が、ここで作った形と違う場合
 - `policy.py` の `__main__`(ファイル数の照合、出力)
 - `.github/workflows/policy.yml`(commit status、承認 environment、push の競合)
