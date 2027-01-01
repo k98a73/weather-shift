@@ -100,3 +100,12 @@ When writing ADRs, follow these rules:
 
 - Do not describe anything that can be learned from the code. An ADR records only the background, reasoning, and commitments that cannot be read from the code.
 - Follow [docs/adr/TEMPLATE.md](docs/adr/TEMPLATE.md) for the format (file name, frontmatter, heading structure, status, and decision date).
+
+### pstack
+
+pstack is vendored in `.agents/` (skills, subagents, docs). Read the adapter for your tool once per session before following a pstack skill:
+
+- **Claude Code**: `.agents/docs/harness/claude-code.md`. Because pstack is vendored here and not installed as a plugin, drop the `pstack:` prefix: use `/poteto-mode`, `poteto-agent`, `comment-sicko`.
+- **Antigravity**: `.agents/docs/harness/antigravity.md`.
+
+The other sections of this file take precedence over pstack skills (for example, Git workflow and asking the user questions).
