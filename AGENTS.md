@@ -82,6 +82,21 @@ A ticket is not done when the code works — it is done when Linear reflects it.
 - **Post** a Linear comment describing what changed, where (branch/commit or PR URL), and the verification evidence (tests, gates).
 - **Ask** the user before moving the issue to a completed workflow state.
 
+## Autonomous development
+
+Agents implement and review. Humans set direction and do not review code, so the checks are the safety net. Follow [the development and review procedure](docs/agents/autonomous-development.md) for every change.
+
+**Get the human's approval before:**
+
+- Changing acceptance criteria, the API specification, or an ADR decision.
+- Changing the DB design or migrations, deleting data, accessing the deployed DB, or deploying a revision that runs migrations.
+- Changing project direction, cost (including AI, CI and AWS), permissions, credentials, approval rules, or public exposure. Never approve on behalf of the human.
+- Weakening verification: editing CI workflows, lint settings (`Cargo.toml` `[lints]`, `clippy.toml`), `deny.toml`, `rust-toolchain.toml`, the coverage threshold or exclusions, secret-scanning exclusions, hooks, verification scripts, or branch protection; adding `#[allow]`, `#[expect]` or `#[ignore]`; deleting or loosening a test. Adding stricter checks needs no approval.
+
+Everything else is the agent's call. Report what was approved in the PR body.
+
+**Independent review:** before a PR is merged, a separate agent that does not share the implementation conversation reviews it. Give it only the ticket's acceptance criteria and the diff, and fix or answer every finding.
+
 ## Recording work in docs/articles
 
 When work hits a snag, fails, or requires non-obvious troubleshooting, record it in `docs/articles/` as raw material for future technical articles. Follow the template at [docs/articles/_template.md](docs/articles/_template.md): one file per service/tool named after it (no dates), topics appended as `##` sections. Never include secrets, account emails, project IDs, or tokens.

@@ -4,10 +4,24 @@ on:
     push:
         paths:
             - 'verification/anneal/**'
+            - 'src/domain/reservation/**'
+            - 'src/domain/reservation.rs'
+            - 'src/application/*reserv*.rs'
+            - 'src/application/*reschedul*.rs'
+            - 'src/infrastructure/database/**'
+            - 'src/infrastructure/database.rs'
+            - 'migrations/**'
             - '.github/workflows/anneal.yml'
     pull_request:
         paths:
             - 'verification/anneal/**'
+            - 'src/domain/reservation/**'
+            - 'src/domain/reservation.rs'
+            - 'src/application/*reserv*.rs'
+            - 'src/application/*reschedul*.rs'
+            - 'src/infrastructure/database/**'
+            - 'src/infrastructure/database.rs'
+            - 'migrations/**'
             - '.github/workflows/anneal.yml'
     workflow_dispatch:
 
@@ -25,17 +39,17 @@ env:
 
 jobs:
     verify:
-        name: Verify Stock Addition model
+        name: Verify reservation capacity model
         runs-on: ubuntu-24.04
         timeout-minutes: 60
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
                   persist-credentials: false
 
             - name: Cache Anneal toolchain
               # setup downloads about 842 MiB (3.6 GiB unpacked) into ~/.cache/anneal.
-              uses: actions/cache@v4
+              uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
               with:
                   path: ~/.cache/anneal
                   key: anneal-toolchain-${{ env.ANNEAL_VERSION }}-${{ runner.os }}-${{ runner.arch }}
@@ -90,7 +104,7 @@ jobs:
 
             - name: Upload Anneal artifacts
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
               with:
                   name: anneal-artifacts
                   path: ${{ runner.temp }}/anneal-artifacts

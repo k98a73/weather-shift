@@ -17,6 +17,7 @@
 | テスト | cargo test | 単体・統合テスト |
 | モック | wiremock | 外部 API のテスト |
 | 負荷試験 | k6 | パフォーマンス検証 |
+| 形式検証 | Anneal | 定員判定の条件を証明で確認 |
 | コンテナ | Docker / Podman | 再現可能な環境 |
 | CI/CD | GitHub Actions | 自動テスト・デプロイ |
 | インフラ | AWS（Terraform で管理） | 構成の再現と稼働時間に応じた費用管理 |

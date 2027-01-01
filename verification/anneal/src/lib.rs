@@ -1,7 +1,7 @@
 //! Pure model of the reservation capacity check described in `docs/design/concurrency-control.md`.
 //!
 //! The design accepts a reservation only when `reserved_count < capacity`, which it checks in
-//! SQL as part of `UPDATE events SET reserved_count = reserved_count + 1 WHERE ... AND
+//! SQL as part of `UPDATE event_slots SET reserved_count = reserved_count + 1 WHERE ... AND
 //! reserved_count < capacity`. This function states the same predicate.
 //!
 //! This is not linked to the SQL or to the application code. Anneal checks only this function.
@@ -47,6 +47,17 @@ mod tests {
         assert!(!can_reserve(i32::MAX, i32::MAX));
         assert!(!can_reserve(i32::MAX, i32::MIN));
         assert!(can_reserve(i32::MIN, i32::MAX));
+    }
+
+    #[test]
+    fn matches_the_remaining_capacity_across_boundaries() {
+        for capacity in [i32::MIN, -1, 0, 1, 100, i32::MAX] {
+            for offset in -128..=128 {
+                let reserved = capacity.saturating_add(offset);
+                let remaining = i64::from(capacity) - i64::from(reserved);
+                assert_eq!(can_reserve(reserved, capacity), remaining >= 1);
+            }
+        }
     }
 
     #[test]
