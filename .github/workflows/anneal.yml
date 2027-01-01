@@ -4,10 +4,22 @@ on:
     push:
         paths:
             - 'verification/anneal/**'
+            - 'src/domain/reservation/**'
+            - 'src/domain/reservation.rs'
+            - 'src/application/*reserv*.rs'
+            - 'src/application/*reschedul*.rs'
+            - 'src/infrastructure/database/**'
+            - 'migrations/**'
             - '.github/workflows/anneal.yml'
     pull_request:
         paths:
             - 'verification/anneal/**'
+            - 'src/domain/reservation/**'
+            - 'src/domain/reservation.rs'
+            - 'src/application/*reserv*.rs'
+            - 'src/application/*reschedul*.rs'
+            - 'src/infrastructure/database/**'
+            - 'migrations/**'
             - '.github/workflows/anneal.yml'
     workflow_dispatch:
 
@@ -25,7 +37,7 @@ env:
 
 jobs:
     verify:
-        name: Verify Stock Addition model
+        name: Verify reservation capacity model
         runs-on: ubuntu-24.04
         timeout-minutes: 60
         steps:
