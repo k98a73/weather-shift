@@ -1,14 +1,15 @@
 # 天候リスク判定 API
 
 ```http
-GET /api/v1/events/123/weather-risk
+GET /api/v1/slots/123/weather-risk
 ```
 
 ## レスポンス例
 
 ```json
 {
-  "event_id": 123,
+  "slot_id": 123,
+  "event_id": 10,
   "event_name": "Outdoor Music Festival",
   "weather": {
     "precipitation_probability": 85,
@@ -23,7 +24,7 @@ GET /api/v1/events/123/weather-risk
   ],
   "alternatives": [
     {
-      "event_id": 124,
+      "slot_id": 124,
       "available_slots": 12,
       "risk_level": "low"
     }
@@ -36,7 +37,9 @@ GET /api/v1/events/123/weather-risk
 - 判定には主催者が設定したルール（降水確率・風速などのしきい値）を使います。
 - 天候を取得できない場合は判定保留にし、誤った自動キャンセルを防ぎます（[外部サービス障害への対応](../design/external-api-resilience.md)）。
 
+開始72時間以内の開催枠は定期的に判定し、主催者は手動でも判定できます。停止中に漏れた判定は起動後に実行します。判定だけでは中止にならず、条件を満たさないときは主催者に通知します。
+
 ## 天候データ
 
-- 初期段階ではモックデータを使い、有料の AI API や気象 API は使いません。
-- 実際の気象データを使う場合は [Open-Meteo](https://open-meteo.com/) が候補です。利用目的と無料ライセンスの適合を確認してから導入します。
+- 実データは [Open-Meteo](https://open-meteo.com/) から取得し、テストとデモは固定のモックデータに切り替えます。利用目的と無料ライセンスの適合を確認してから導入します。
+- 有料の AI API や気象 API は使いません。

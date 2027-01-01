@@ -9,7 +9,8 @@
 | | [product/research.md](product/research.md) | 参考事例と企画の比較 |
 | API | [api/endpoints.md](api/endpoints.md) | エンドポイント一覧 |
 | | [api/weather-risk.md](api/weather-risk.md) | 天候リスク判定 API の仕様 |
-| ドメイン | [domain/reservation-status.md](domain/reservation-status.md) | 予約の状態と状態遷移 |
+| ドメイン | [GLOSSARY.md](../GLOSSARY.md) | 用語 |
+| | [domain/reservation-status.md](domain/reservation-status.md) | 予約の状態と状態遷移 |
 | 設計 | [design/concurrency-control.md](design/concurrency-control.md) | 同時予約の整合性 |
 | | [design/idempotency.md](design/idempotency.md) | 冪等性の保証 |
 | | [design/external-api-resilience.md](design/external-api-resilience.md) | 外部サービス障害への対応 |

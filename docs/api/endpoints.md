@@ -7,10 +7,9 @@
 ```http
 POST   /api/v1/auth/register
 POST   /api/v1/auth/login
-POST   /api/v1/auth/refresh
 ```
 
-## イベント
+## イベントと開催枠
 
 ```http
 GET    /api/v1/events
@@ -18,12 +17,17 @@ POST   /api/v1/events
 GET    /api/v1/events/{id}
 PATCH  /api/v1/events/{id}
 DELETE /api/v1/events/{id}
+GET    /api/v1/events/{id}/slots
+POST   /api/v1/events/{id}/slots
+GET    /api/v1/slots/{id}
+PATCH  /api/v1/slots/{id}
+DELETE /api/v1/slots/{id}
 ```
 
 ## 予約
 
 ```http
-POST   /api/v1/events/{id}/reservations
+POST   /api/v1/slots/{id}/reservations
 GET    /api/v1/reservations/{id}
 DELETE /api/v1/reservations/{id}
 GET    /api/v1/me/reservations
@@ -31,16 +35,25 @@ GET    /api/v1/me/reservations
 
 予約の作成には `Idempotency-Key` ヘッダーを付けます（[冪等性](../design/idempotency.md)）。
 
-## 天候判定・振替
+## 天候判定・中止・振替
 
 ```http
-GET    /api/v1/events/{id}/weather-risk
-GET    /api/v1/events/{id}/alternatives
-POST   /api/v1/reservations/{id}/reschedule
+GET    /api/v1/slots/{id}/weather-risk
+GET    /api/v1/slots/{id}/alternatives
+POST   /api/v1/slots/{id}/cancel
 POST   /api/v1/reservations/{id}/confirm
+POST   /api/v1/reservations/{id}/decline
 ```
 
-詳細は [weather-risk.md](weather-risk.md) を参照してください。
+`cancel` は主催者による中止の確定です。`confirm` と `decline` は参加者による振替の承認と辞退です。詳細は [weather-risk.md](weather-risk.md) を参照してください。
+
+## 通知
+
+```http
+PUT    /api/v1/me/webhook
+```
+
+主催者が通知先の URL を登録します。
 
 ## ヘルスチェック
 

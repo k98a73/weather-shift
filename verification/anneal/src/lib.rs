@@ -1,7 +1,7 @@
 //! Pure model of the reservation capacity check described in `docs/design/concurrency-control.md`.
 //!
 //! The design accepts a reservation only when `reserved_count < capacity`, which it checks in
-//! SQL as part of `UPDATE events SET reserved_count = reserved_count + 1 WHERE ... AND
+//! SQL as part of `UPDATE event_slots SET reserved_count = reserved_count + 1 WHERE ... AND
 //! reserved_count < capacity`. This function states the same predicate.
 //!
 //! This is not linked to the SQL or to the application code. Anneal checks only this function.
