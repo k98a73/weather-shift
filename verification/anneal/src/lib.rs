@@ -50,6 +50,17 @@ mod tests {
     }
 
     #[test]
+    fn matches_the_remaining_capacity_across_boundaries() {
+        for capacity in [i32::MIN, -1, 0, 1, 100, i32::MAX] {
+            for offset in -128..=128 {
+                let reserved = capacity.saturating_add(offset);
+                let remaining = i64::from(capacity) - i64::from(reserved);
+                assert_eq!(can_reserve(reserved, capacity), remaining >= 1);
+            }
+        }
+    }
+
+    #[test]
     fn true_result_leaves_count_within_capacity() {
         for reserved in -3..=3 {
             for capacity in -3..=3 {
