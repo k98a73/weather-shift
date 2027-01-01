@@ -14,6 +14,7 @@ erDiagram
     EVENT_SLOT ||--o{ WEATHER_ASSESSMENT : "判定される"
     USER ||--o{ DELIVERY : "通知先"
     USER ||--o{ IDEMPOTENCY_KEY : "送る"
+    USER |o--o{ AUDIT_LOG : "操作する"
 ```
 
 | エンティティ | 主な項目 | 一意性・制約 |
