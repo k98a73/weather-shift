@@ -3,7 +3,7 @@
 ## 必須
 
 - [ ] 日本語・英語の README
-- [ ] 公開 API の URL
+- [ ] 公開 API の URL（デモ時だけ起動することと、停止中の確認手段（デモ動画、ローカル起動）を README に明記）
 - [ ] Swagger UI
 - [ ] アーキテクチャ図
 - [ ] ER 図
@@ -29,12 +29,12 @@
 
 ```text
 docs/adr/
-├── 001-why-rust.md
-├── 002-why-axum.md
-├── 003-why-postgresql.md
-├── 004-concurrency-control.md
-├── 005-idempotency-strategy.md
-├── 006-background-job-design.md
-├── 007-weather-api-failure-handling.md
-└── 008-aws-low-cost-infrastructure.md
+├── 0003-why-rust.md
+├── 0004-why-axum.md
+├── 0005-why-postgresql.md
+├── 0006-concurrency-control.md
+├── 0007-idempotency-strategy.md
+├── 0008-background-job-design.md
+├── 0009-weather-api-failure-handling.md
+└── 0010-aws-low-cost-infrastructure.md
 ```

@@ -27,6 +27,7 @@ POST /api/v1/slots/{id}/weather-risk   # 主催者がいま判定する
   "alternatives": [
     {
       "slot_id": "01946b1e-7c00-7000-8000-000000000003",
+      "starts_at": "2027-01-08T01:00:00Z",
       "available_slots": 12,
       "risk_level": "low"
     }

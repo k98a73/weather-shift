@@ -19,4 +19,4 @@
 
 ## 手動実行
 
-運営者が、アプリのサブコマンドで処理を1つ指定して実行します。公開 API はありません。主催者の手動の天候判定は `POST /slots/{id}/weather-risk` です。
+運営者が、アプリのサブコマンドで処理を1つ指定して実行します（AWS での実行方法は[運用](../infrastructure/operations.md#db-の操作)）。公開 API はありません。主催者の手動の天候判定は `POST /slots/{id}/weather-risk` です。
