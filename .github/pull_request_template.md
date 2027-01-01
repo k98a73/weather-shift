@@ -25,6 +25,15 @@
      DB 変更がある場合は、マイグレーションと既存データへの影響を記載する。
      切り戻しの可否と、必要な手順や制約を記載する。 -->
 
+## 受け入れ条件と検証結果
+
+<!-- 1条件につき1行。Issue がない場合も変更の目的を条件にする。
+     結果は「合格 」に続けて実測値や確認した挙動を書く。未検証は「未実施」とし、マージしない。
+     依存追加の理由、承認事項と承認記録、形式モデルの更新要否は「影響範囲」に記載する。 -->
+
+| 受け入れ条件 | 検証方法 | 結果 |
+|---|---|---|
+
 ## テスト
 
 <!-- 実行したコマンドと結果を記載する。修正の場合は、変更前後の挙動が分かる出力やテスト結果を添える。
@@ -35,10 +44,10 @@
 - [ ] `cargo fmt --check`
 - [ ] `cargo clippy --all-targets -- -D warnings`
 - [ ] `cargo deny check`
-- [ ] `cargo test`（PostgreSQL）
+- [ ] `cargo test --all-targets`（DB 実装後は使い捨て PostgreSQL での統合テストも含む）
 - [ ] `no-comments`を実行
-- [ ] `verify-weather-shift`を実行
-- [ ] `verify-<作成後に名称適用>`を実行
+- [ ] `scripts/verify.sh` を実行
+- [ ] 定員判定に影響する場合は Anneal の証明と実装の対応を確認
 - [ ] `maintain-verification-skill`を実行(更新不要の場合もチェック)
 - [ ] `maintain-formal-verification-skill`を実行(更新不要の場合もチェック)
 - [ ] `statechart`を実行(形式検証の対象に変更がない場合もチェック)

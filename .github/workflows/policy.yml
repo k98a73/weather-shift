@@ -1,0 +1,73 @@
+name: Change policy
+on:
+    pull_request_target:
+        branches: [main]
+        types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+concurrency:
+    group: policy-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+env:
+    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    PR: ${{ github.event.pull_request.number }}
+
+jobs:
+    classify:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            pull-requests: read
+            statuses: write
+        outputs:
+            approval: ${{ steps.diff.outputs.approval }}
+        steps:
+            - name: Mark this revision pending
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f context='Policy Check' -f state=pending
+            # Only run policy code from the protected base. PR data is input, never code.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  ref: ${{ github.event.pull_request.base.sha }}
+                  persist-credentials: false
+            - id: diff
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              run: |
+                  set -euo pipefail
+                  endpoint="repos/$GITHUB_REPOSITORY/pulls/$PR"
+                  FILE_COUNT=$(gh api "$endpoint" --jq .changed_files)
+                  export FILE_COUNT
+                  gh api --paginate --slurp "$endpoint/files?per_page=100" | jq 'add' | python3 -I scripts/policy.py
+                  gh api "$endpoint" | jq -e '.head.sha == env.HEAD_SHA and .base.sha == env.BASE_SHA and .base.ref == "main"'
+
+    approve:
+        needs: classify
+        if: needs.classify.outputs.approval == 'true'
+        name: Approve PR ${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}
+        environment: human-approval
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - run: echo "Approved $HEAD_SHA"
+
+    report:
+        needs: [classify, approve]
+        if: always() && !cancelled()
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            statuses: write
+        steps:
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+                  PASSED: ${{ needs.classify.result == 'success' && (needs.classify.outputs.approval == 'false' || needs.approve.result == 'success') }}
+              run: |
+                  state=failure
+                  if [ "$PASSED" = true ]; then state=success; fi
+                  gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f context='Policy Check' -f state="$state" \
+                    -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

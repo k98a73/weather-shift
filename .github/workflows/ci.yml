@@ -64,10 +64,22 @@ jobs:
             - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
             - name: cargo test
-              run: cargo test --all-targets
+              shell: bash
+              run: cargo test --all-targets 2>&1 | tee "$RUNNER_TEMP/application.log"
 
             - name: cargo test (verification/anneal)
-              run: cargo test --manifest-path verification/anneal/Cargo.toml --all-targets
+              shell: bash
+              run: cargo test --manifest-path verification/anneal/Cargo.toml --all-targets 2>&1 | tee "$RUNNER_TEMP/model.log"
+
+            - name: Save test output
+              if: always()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+              with:
+                  name: test-results
+                  path: |
+                      ${{ runner.temp }}/application.log
+                      ${{ runner.temp }}/model.log
+                  retention-days: 14
 
     coverage:
         name: Coverage
