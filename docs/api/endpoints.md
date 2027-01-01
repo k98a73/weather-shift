@@ -31,7 +31,10 @@ POST   /api/v1/slots/{id}/reservations
 GET    /api/v1/reservations/{id}
 DELETE /api/v1/reservations/{id}
 GET    /api/v1/me/reservations
+GET    /api/v1/slots/{id}/reservations
 ```
+
+`GET /slots/{id}/reservations` は開催枠の主催者だけが使え、予約者の名前とメールを返します。
 
 予約の作成には `Idempotency-Key` ヘッダーを付けます（[冪等性](../design/idempotency.md)）。
 
@@ -55,6 +58,10 @@ PUT    /api/v1/me/webhook
 
 主催者が通知先の URL を登録します。
 
+- 登録できるのは https の公開アドレスだけです。内部ネットワーク宛ては拒否します。
+- URL の登録時に署名鍵を発行し、本文に HMAC 署名を付けて送ります。
+- 送信に失敗した場合は指数バックオフで再送し、24時間で打ち切って失敗を記録します。
+
 ## ヘルスチェック
 
 ```http
@@ -67,4 +74,4 @@ utoipa で OpenAPI を生成し、Swagger UI で動作を確認できるよう�
 
 ## アクセス制御と参照操作
 
-更新時はロールと対象の所有者を確認します。天候判定と代替日程の GET は予約を変更せず、枠も確保しません。満席や判定保留時の応答形式は OpenAPI に明記します。
+アカウントは登録時に主催者か参加者のどちらかを選びます。イベントと開催枠の GET は認証なしで使え、そのほかは認証が必要です。更新時はロールと対象の所有者を確認します。天候判定と代替日程の GET は予約を変更せず、枠も確保しません。満席や判定保留時の応答形式は OpenAPI に明記します。
