@@ -8,6 +8,19 @@
 - 負荷試験: k6 をローカルで実行
 - 形式検証: 定員判定の条件を表す関数 `can_reserve`（`verification/anneal`）を Anneal で検証。SQL やアプリのコードとは結び付いていない
 
+## カバレッジ
+
+CI で `cargo llvm-cov` を実行し、行カバレッジが 80% を下回ると失敗します。
+
+```bash
+cargo llvm-cov --all-targets --fail-under-lines 80 --ignore-filename-regex '(^|/)src/main\.rs$'
+```
+
+- 対象はアプリ本体です。`verification/anneal` は含みません。
+- `src/main.rs` は計測しないため、起動処理だけを書きます。
+- しきい値を下げる変更と除外対象を増やす変更には、人間の承認が必要です。
+- 数値を満たすためだけのテストは書きません。検証シナリオの合否はカバレッジと別に確認します。
+
 ## 負荷試験の目標
 
 | 測定項目 | 目標例 |
