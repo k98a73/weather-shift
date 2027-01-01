@@ -84,13 +84,14 @@ A ticket is not done when the code works — it is done when Linear reflects it.
 
 ## Autonomous development
 
-Agents implement and review. Humans set direction and do not review code, so the checks are the safety net.
+Agents implement and review. Humans set direction and do not review code, so the checks are the safety net. Follow [the development and review procedure](docs/agents/autonomous-development.md) for every change.
 
 **Get the human's approval before:**
 
 - Changing acceptance criteria, the API specification, or an ADR decision.
-- Adding or changing a DB migration, deleting data, or changing anything that affects AWS cost.
-- Weakening verification: editing CI workflows, lint settings (`Cargo.toml` `[lints]`, `clippy.toml`), `deny.toml`, `rust-toolchain.toml`, the coverage threshold or exclusions, or branch protection; adding `#[allow]`, `#[expect]` or `#[ignore]`; deleting or loosening a test. Adding stricter checks needs no approval.
+- Changing the DB design or migrations, deleting data, accessing the deployed DB, or deploying a revision that runs migrations.
+- Changing project direction, cost (including AI, CI and AWS), permissions, credentials, approval rules, or public exposure. Never approve on behalf of the human.
+- Weakening verification: editing CI workflows, lint settings (`Cargo.toml` `[lints]`, `clippy.toml`), `deny.toml`, `rust-toolchain.toml`, the coverage threshold or exclusions, secret-scanning exclusions, hooks, verification scripts, or branch protection; adding `#[allow]`, `#[expect]` or `#[ignore]`; deleting or loosening a test. Adding stricter checks needs no approval.
 
 Everything else is the agent's call. Report what was approved in the PR body.
 
