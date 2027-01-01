@@ -37,7 +37,7 @@ SELECT id FROM event_slots WHERE id = $1 FOR UPDATE;
    RETURNING id;
    ```
 
-   0件なら開催枠を読み、`not_found`、`slot_cancelled`、`slot_started`、`slot_full` の順に判定します。
+   0件なら開催枠を読み、`not_found`、`slot_cancelled`、`slot_started`、`slot_full` の順に判定します。どれにも当てはまらない場合（読み直すまでに席が空いた場合）も `slot_full` を返します。
 3. 参加者がこの開催枠の仮確保を持っていれば `hold_exists` にします。
 4. 予約を追加します。一意制約の違反は `already_reserved` です。
 5. 操作履歴と応答を保存します。
