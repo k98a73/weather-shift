@@ -96,10 +96,18 @@ WHERE id = $1 AND cancelled_at IS NULL AND reserved_count < capacity;
 ```sql
 UPDATE deliveries SET attempts = attempts + 1, next_attempt_at = now() + interval '1 minute'
 WHERE id IN (
-  SELECT id FROM deliveries WHERE status = 'pending' AND next_attempt_at <= now()
-  ORDER BY next_attempt_at LIMIT 10 FOR UPDATE SKIP LOCKED
+  SELECT d.id FROM deliveries d
+  JOIN (
+    SELECT id, row_number() OVER (PARTITION BY organizer_id ORDER BY next_attempt_at, id) AS turn
+    FROM deliveries WHERE status = 'pending' AND next_attempt_at <= now()
+  ) q USING (id)
+  WHERE d.status = 'pending' AND d.next_attempt_at <= now()
+  ORDER BY q.turn, d.next_attempt_at LIMIT 10
+  FOR UPDATE OF d SKIP LOCKED
 )
 RETURNING *;
 ```
 
 コミットしてから取り出した分を並行して送り（順に送ると、次の取り出しまでの1分を超えて二重送信になるためです）、結果を別のトランザクションで記録します。送信中はロックを持ちません。記録前に停止すると同じ通知が再び届くため、受け手は `id` で重複を除きます。
+
+定期処理の1回の実行では、取り出す対象がなくなるまで、取り出し・送信・記録を繰り返します。1回の実行で10件だけ送ると、1日の上限が14,400件になり、送れないまま打ち切られる通知が出るためです。前の実行が続いている間は次を始めません。取り出しは主催者ごとに1件ずつ順に選び、応答しない URL を持つ主催者の通知が、ほかの主催者の通知を待たせないようにします。
