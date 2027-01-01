@@ -3,7 +3,7 @@
 
 [advisories]
 # 脆弱性（RUSTSEC）が見つかった依存は拒否する（デフォルト deny）。
-yanked = "warn"
+yanked = "deny"
 
 [licenses]
 # 依存のライセンスは許可リストに含まれるものだけ通す。
