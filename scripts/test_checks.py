@@ -28,6 +28,22 @@ class Checks(unittest.TestCase):
                       "+#[cfg_attr(test, ignore)]", "-   assert_eq!(a, b);", "-#[tokio::test]"):
             self.assertTrue(risk("src/lib.rs", patch))
 
+    def test_secret_scan_suppression(self):
+        for marker in ("betterleaks:allow", "gitleaks:allow"):
+            with self.subTest(marker=marker):
+                self.assertTrue(risk("src/application/client.rs", "+let t = 1; // " + marker))
+                self.assertTrue(risk("docs/articles/tool.md", "+" + marker, deletions=0))
+
+    def test_database_module_root(self):
+        self.assertIsNotNone(risk("src/infrastructure/database.rs"))
+
+    def test_jobs_boundaries(self):
+        for path in ("src/jobs.rs", "src/jobs/weather.rs"):
+            for code in ("use sqlx::PgPool;", "use crate::infrastructure::Client;"):
+                with self.subTest(path=path, code=code):
+                    self.assertTrue(violation(path, code))
+        self.assertFalse(violation("src/jobs.rs", "use crate::application::Judge;"))
+
     def test_module_roots(self):
         self.assertTrue(violation("src/domain.rs", "use sqlx::Pool;"))
         self.assertTrue(violation("src/presentation.rs", "use crate::infrastructure::Client;"))

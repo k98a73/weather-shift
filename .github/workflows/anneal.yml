@@ -9,6 +9,7 @@ on:
             - 'src/application/*reserv*.rs'
             - 'src/application/*reschedul*.rs'
             - 'src/infrastructure/database/**'
+            - 'src/infrastructure/database.rs'
             - 'migrations/**'
             - '.github/workflows/anneal.yml'
     pull_request:
@@ -19,6 +20,7 @@ on:
             - 'src/application/*reserv*.rs'
             - 'src/application/*reschedul*.rs'
             - 'src/infrastructure/database/**'
+            - 'src/infrastructure/database.rs'
             - 'migrations/**'
             - '.github/workflows/anneal.yml'
     workflow_dispatch:

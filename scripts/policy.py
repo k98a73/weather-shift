@@ -8,12 +8,13 @@ import sys
 PROTECTED = re.compile(
     r"(^|/)(AGENTS\.md|CLAUDE\.md|\.agents|\.claude|\.codex|\.github|\.githooks|"
     r"\.cargo|\.mcp\.json|\.betterleaksignore|skills-lock\.json|scripts|verification|"
-    r"deny\.toml|clippy\.toml|rust-toolchain[^/]*|build\.rs|migrations?|database|"
+    r"deny\.toml|clippy\.toml|rust-toolchain[^/]*|build\.rs|migrations?|database(\.rs)?|"
     r"infra|terraform|iam|Dockerfile[^/]*|compose[^/]*|openapi[^/]*)(/|$)"
     r"|^docs/(agents|adr|api|infrastructure|quality|product|architecture|design|domain)/"
     r"|^(GLOSSARY|docs/roadmap|docs/release-checklist)\.md$|\.(sql|tf|tfvars|tf\.json)$", re.I
 )
 SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(allow|expect|ignore|cfg_attr)\b")
+SCAN_ALLOW = re.compile(r"(betterleaks|gitleaks):allow")
 
 
 def reason(change):
@@ -24,6 +25,8 @@ def reason(change):
     if patch is None:
         return "missing diff"
     added = "\n".join(line[1:] for line in patch.splitlines() if line.startswith("+"))
+    if SCAN_ALLOW.search(added):
+        return "secret scan suppression"
     if name.endswith("Cargo.toml"):
         if change["deletions"] or re.search(r"lints|allow|forbid|warn|deny", added):
             return "manifest policy"

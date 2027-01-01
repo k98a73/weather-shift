@@ -12,6 +12,8 @@ def violation(path, code):
         return bool(re.search(r"\b(?:axum|sqlx|reqwest|application|infrastructure|presentation|jobs)\s*::", code))
     if path == "src/presentation.rs" or path.startswith("src/presentation/"):
         return bool(re.search(r"\b(?:sqlx|reqwest|infrastructure)\s*::", code))
+    if path == "src/jobs.rs" or path.startswith("src/jobs/"):
+        return bool(re.search(r"\b(?:axum|sqlx|reqwest|domain|infrastructure|presentation)\s*::", code))
     return False
 
 
