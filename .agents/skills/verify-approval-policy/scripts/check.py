@@ -23,6 +23,7 @@ ATTRIBUTES = {
     "ignore": "ignore",
     "cfg_attr": "cfg_attr(test, ignore)",
     "cfg": "cfg(any())",
+    "path": 'path = "empty.rs"',
 }
 TOOL_CONFIGS = (
     "clippy.toml", ".clippy.toml", "deny.toml", "rust-toolchain", "rust-toolchain.toml",
@@ -80,6 +81,8 @@ def must_require_approval():
         yield "added-disable", f"{path}:block-comment", change(path, added=["/*", "*/"])
         yield "added-disable", f"{path}:early-return", change(path, added=["    return;"])
         yield "added-disable", f"{path}:early-return-ok", change(path, added=["    return Ok(());"])
+        yield "added-disable", f"{path}:inline-return", change(path, added=["    if true { return; }"])
+        yield "added-disable", f"{path}:inline-return-ok", change(path, added=["    if true { return Ok(()) }"])
     for destination in ("tests/api/health.rs.bak", "docs/health.txt"):
         yield "moved-test", destination, change(
             destination, removed=["    assert!(ok);"], status="renamed",

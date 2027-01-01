@@ -54,12 +54,14 @@ class Checks(unittest.TestCase):
 
     def test_disguised_attributes(self):
         for patch in ("+#[r#ignore]", "+#[r#cfg(any())]", "+#[/* */ allow(unused)]",
-                      "+#/* /* */ */[ignore]", "+#! // x\n+[expect(dead_code)]"):
+                      "+#/* /* */ */[ignore]", "+#! // x\n+[expect(dead_code)]",
+                      '+#[path = "empty.rs"]'):
             with self.subTest(patch=patch):
                 self.assertTrue(risk("src/lib.rs", patch, deletions=0))
 
     def test_disabled_by_addition(self):
-        for patch in ("+/*", "+    return;", "+    return Ok(());"):
+        for patch in ("+/*", "+    return;", "+    return Ok(());",
+                      "+    if true { return; }", "+    if true { return Ok(()) }", "+    _ => return,"):
             with self.subTest(patch=patch):
                 self.assertTrue(risk("src/lib.rs", patch, deletions=0))
 

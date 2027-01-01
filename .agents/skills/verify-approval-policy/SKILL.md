@@ -74,7 +74,7 @@ python3 -I -B .agents/skills/verify-approval-policy/scripts/replay.py
 抜け道を塞ぐため、次は検査を弱めていなくても承認が必要になる。中身を解釈しない正規表現の限界で、誤りではない。
 
 - `.rs` に足した `/*`(`"*/*"` のような文字列を含む)
-- `.rs` に足した行頭の `return;` と `return Ok(());`
+- `.rs` に足した `return;` と `return Ok(())`(行の途中やコメント内を含む)
 - 属性の記号の間にコメントがある行
 - `Cargo.toml` に足した行頭の `path =`
 

@@ -13,13 +13,13 @@ PROTECTED = re.compile(
     r"|^docs/(agents|adr|api|infrastructure|quality|product|architecture|design|domain)/"
     r"|^(GLOSSARY|docs/roadmap|docs/release-checklist)\.md$|\.(sql|tf|tfvars|tf\.json)$", re.I
 )
-SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(?:r#)?(allow|expect|ignore|cfg_attr)\b")
+SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(?:r#)?(allow|expect|ignore|cfg_attr|path)\b")
 # #[cfg(test)] はテストを置くたびに増えるため除く。
 CFG = re.compile(r"#\s*!?\s*\[\s*(?:r#)?cfg\b(?!\s*\(\s*test\s*\)\s*\])")
 # 属性の記号の間のコメント。中身を解釈せず、コメントがあるだけで確認に回す。
 COMMENTED_ATTRIBUTE = re.compile(r"#\s*(?:!\s*)?(?:\[\s*)?/[/*]")
 # 行を足すだけでテストを実行させなくする書き方。
-DISABLING = re.compile(r"/\*|^[ \t]*return(?:[ \t]+Ok\(\(\)\))?[ \t]*;", re.M)
+DISABLING = re.compile(r"/\*|\breturn(?:[ \t]+Ok\(\(\)\)|[ \t]*[;},])|^[ \t]*return[ \t]*$", re.M)
 # テストの実行対象を変える Cargo の設定。
 TARGETS = re.compile(
     r"""\b(autotests|autobins|autolib|harness|required-features)\b"""

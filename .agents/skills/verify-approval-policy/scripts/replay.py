@@ -50,6 +50,12 @@ REPLAYS = {
         tests(FAILING), tests(FAILING, **{
             "empty.rs": "",
             "Cargo.toml": MANIFEST + '[[test]]\nname = "api"\npath = "empty.rs"\n'})),
+    "#[path] module redirect": lambda: (
+        cargo({"tests/api/main.rs": "mod cases;\n", "tests/api/cases.rs": FAILING}, "test", "--all-targets"),
+        cargo({"tests/api/main.rs": '#[path = "empty.rs"]\nmod cases;\n', "tests/api/cases.rs": FAILING,
+               "tests/api/empty.rs": ""}, "test", "--all-targets")),
+    "return in the middle of a line": lambda: (
+        tests(FAILING), tests(FAILING.replace("    panic!()", "    if true { return; }\n    panic!()"))),
     ".clippy.toml overrides clippy.toml": lambda: (
         clippy(STRICT), clippy({**STRICT, ".clippy.toml": "too-many-arguments-threshold = 7\n"})),
 }
