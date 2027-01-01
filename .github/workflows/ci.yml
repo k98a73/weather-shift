@@ -68,6 +68,20 @@ jobs:
         name: Test
         runs-on: ubuntu-24.04
         timeout-minutes: 15
+        env:
+            # 使い捨ての DB なので、パスワードなしで接続する。
+            DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+        services:
+            postgres:
+                image: postgres:18-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                ports:
+                    - 127.0.0.1:5432:5432
+                options: >-
+                    --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+                    --health-interval 2s
+                    --health-retries 30
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
@@ -97,6 +111,20 @@ jobs:
         name: Coverage
         runs-on: ubuntu-24.04
         timeout-minutes: 15
+        env:
+            # 使い捨ての DB なので、パスワードなしで接続する。
+            DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+        services:
+            postgres:
+                image: postgres:18-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                ports:
+                    - 127.0.0.1:5432:5432
+                options: >-
+                    --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+                    --health-interval 2s
+                    --health-retries 30
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
               with:
