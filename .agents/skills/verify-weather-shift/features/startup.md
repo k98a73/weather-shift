@@ -18,7 +18,7 @@
 
 Preconditions: `cargo build --locked` が成功する。`startup-migrate` と `startup-sigterm` は起動中の run が要る。
 
-- **マイグレーション。** `launch` の後、`/opt/homebrew/opt/postgresql@18/bin/psql -h 127.0.0.1 -p <db_port> -U postgres -c 'SELECT version, success FROM _sqlx_migrations'` → テーブルがある。`<db_port>` は `doctor` の出力にある。結果を `evidence/startup-migrate.txt` に残す。
+- **マイグレーション。** `launch` の後、`"${PG_BIN:-/opt/homebrew/opt/postgresql@18/bin}/psql" -h 127.0.0.1 -p <db_port> -U postgres -c 'SELECT version, success FROM _sqlx_migrations'` → テーブルがある。`<db_port>` は `doctor` の出力にある。結果を `evidence/startup-migrate.txt` に残す。
 - **URL なし。** `env -u DATABASE_URL BIND_ADDRESS=127.0.0.1:0 target/debug/weather-shift` → 終了コードが 0 以外、stderr に `DATABASE_URL`。
 - **DB なし。** `DATABASE_URL=postgres://127.0.0.1:1/none BIND_ADDRESS=127.0.0.1:0 target/debug/weather-shift` → 終了コードが 0 以外。`listening` は出ない。
 - **SIGTERM。** `$V app-stop <run>` → 成功で戻る（5 秒以内に終了しなければ失敗する）。その後 `curl "$($V url <run>)/health"` は接続できない。

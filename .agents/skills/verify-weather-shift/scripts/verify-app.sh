@@ -46,7 +46,7 @@ stop_app() {
     pid="$(cat "$state/app.pid")"
     kill -TERM "$pid"
     for _ in $(seq 50); do
-        kill -0 "$pid" 2>/dev/null || return 0
+        app_pid_alive || return 0
         sleep 0.1
     done
     die "app $pid did not exit within 5s of SIGTERM"
