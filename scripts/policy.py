@@ -16,6 +16,8 @@ PROTECTED = re.compile(
 SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(allow|expect|ignore|cfg_attr)\b")
 # #[cfg(test)] はテストを置くたびに増えるため除く。
 CFG = re.compile(r"#\s*!?\s*\[\s*cfg\b(?!\s*\(\s*test\s*\)\s*\])")
+# テストの実行対象を変える Cargo の設定。
+TARGETS = re.compile(r"\b(autotests|autobins|autolib|harness|required-features)\b|(?<![\w-])test\s*=")
 SCAN_ALLOW = re.compile(r"(betterleaks|gitleaks):allow")
 
 
@@ -30,7 +32,7 @@ def reason(change):
     if SCAN_ALLOW.search(added):
         return "secret scan suppression"
     if name.endswith("Cargo.toml"):
-        if change["deletions"] or re.search(r"lints|allow|forbid|warn|deny", added):
+        if change["deletions"] or re.search(r"lints|allow|forbid|warn|deny", added) or TARGETS.search(added):
             return "manifest policy"
     if name.startswith("tests/") and change["deletions"]:
         return "possible test removal"

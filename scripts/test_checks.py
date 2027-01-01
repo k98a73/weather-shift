@@ -43,6 +43,15 @@ class Checks(unittest.TestCase):
             with self.subTest(patch=patch):
                 self.assertIsNone(risk("src/lib.rs", patch))
 
+    def test_manifest_test_targets(self):
+        for line in ("autotests = false", "autobins = false", "autolib = false", "test = false",
+                     "harness = false", 'required-features = ["slow"]'):
+            with self.subTest(line=line):
+                self.assertTrue(risk("Cargo.toml", "+" + line, deletions=0))
+        for line in ('axum = "0.8"', 'axum-test = "17"'):
+            with self.subTest(line=line):
+                self.assertIsNone(risk("Cargo.toml", "+" + line, deletions=0))
+
     def test_database_module_root(self):
         self.assertIsNotNone(risk("src/infrastructure/database.rs"))
 
