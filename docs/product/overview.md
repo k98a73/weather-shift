@@ -78,3 +78,4 @@ flowchart TD
 
 - 参加者への連絡は主催者が担います（[ADR-0002](../adr/0002-participants-notified-via-organizer.md)）。主催者は自分の開催枠の予約者の名前とメールを、予約一覧 API と Webhook で受け取ります。
 - 参加者は自分の予約一覧でも仮確保を確認できます。
+- Webhook を登録していない場合や送信に失敗した場合は、主催者が予約一覧 API で仮確保を確認します。

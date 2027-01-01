@@ -21,7 +21,7 @@
 | `max_wind_speed_mps` | 0より大きく100以下 |
 | `capacity` | 1〜10,000 |
 | 開催枠の日時 | 開始は現在より後、長さは7日以内 |
-| Webhook の `url` | 2,048文字以内の https |
+| Webhook の `url` | 2,048文字以内の https。ポートは443だけ |
 | `Idempotency-Key` | 1〜255文字 |
 
 ### エラー
