@@ -36,6 +36,11 @@ class Checks(unittest.TestCase):
                      header + row.replace("合格 成功1件", "合格"), header + row.replace("cargo test", "")):
             self.assertFalse(evidence(body))
 
+    def test_module_roots(self):
+        self.assertTrue(violation("src/domain.rs", "use sqlx::Pool;"))
+        self.assertTrue(violation("src/presentation.rs", "use crate::infrastructure::Client;"))
+        self.assertFalse(violation("src/presentation.rs", "use axum::Router;"))
+
     def test_boundaries(self):
         self.assertTrue(violation("src/domain/user.rs", "use axum::Router;"))
         self.assertTrue(violation("src/presentation/routes.rs", "sqlx::query()"))

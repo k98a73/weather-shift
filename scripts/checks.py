@@ -29,9 +29,9 @@ def evidence(body):
 def violation(path, code):
     if path == "src/main.rs" and re.search(r"\b(?:sqlx|reqwest|domain|infrastructure)\s*::", code):
         return True
-    if path.startswith("src/domain/"):
+    if path == "src/domain.rs" or path.startswith("src/domain/"):
         return bool(re.search(r"\b(?:axum|sqlx|reqwest|application|infrastructure|presentation|jobs)\s*::", code))
-    if path.startswith("src/presentation/"):
+    if path == "src/presentation.rs" or path.startswith("src/presentation/"):
         return bool(re.search(r"\b(?:sqlx|reqwest|infrastructure)\s*::", code))
     return False
 
