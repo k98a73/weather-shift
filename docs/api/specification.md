@@ -36,6 +36,7 @@
 |---|---|---|
 | 400 | `invalid_request` | 形式や値が不正 |
 | 401 | `unauthorized` / `invalid_credentials` | 未認証、期限切れ / ログイン失敗 |
+| 403 | `demo_restricted` | 公開デモでの新規登録・Webhook 登録（変更を含む） |
 | 403 | `forbidden` | ロールが違う、所有者でない |
 | 404 | `not_found` | 対象がない |
 | 409 | `email_taken` | 登録済みのメール |
@@ -103,4 +104,6 @@
 | API | 権限 | 入力 | 成功時 |
 |---|---|---|---|
 | `PUT /me/webhook` | 主催者 | `url` | 200 `{url, secret}`。登録のたびに署名鍵を発行し直します |
-| `GET /health` | 不要 | — | 200 |
+| `GET /health` | 不要 | — | 200（マイグレーション完了後、DB 疎通を確認） |
+
+公開デモでは架空の利用者でログインします。`POST /auth/register` と `PUT /me/webhook` は `403 demo_restricted` を返し、データを変更しません。
