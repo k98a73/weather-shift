@@ -18,6 +18,7 @@ POST /api/v1/slots/{id}/weather-risk   # 主催者がいま判定する
     "wind_speed_mps": 12.5,
     "temperature_celsius": 18.2
   },
+  "assessment_status": "unmet",
   "risk_level": "high",
   "recommendation": "reschedule",
   "reasons": [
@@ -29,17 +30,23 @@ POST /api/v1/slots/{id}/weather-risk   # 主催者がいま判定する
       "slot_id": "01946b1e-7c00-7000-8000-000000000003",
       "starts_at": "2027-01-08T01:00:00Z",
       "available_slots": 12,
-      "risk_level": "low"
+      "risk_level": null
     }
   ]
 }
 ```
 
-| 状況 | `risk_level` | `recommendation` |
-|---|---|---|
-| 開催条件を満たす | `low` | `proceed` |
-| 満たさない | `high` | `reschedule` |
-| 判定保留、未判定、対象外 | `null` | `null` |
+| 状況 | `assessment_status` | `risk_level` | `recommendation` | `assessed_at` | `weather` |
+|---|---|---|---|---|---|
+| 開催条件を満たす | `met` | `low` | `proceed` | 判定日時 | 取得値 |
+| 満たさない | `unmet` | `high` | `reschedule` | 判定日時 | 取得値 |
+| 取得失敗・時間切れ | `pending` | `null` | `null` | 判定日時 | `null` |
+| 対象だが記録なし | `unassessed` | `null` | `null` | `null` | `null` |
+| 判定対象外 | `not_applicable` | `null` | `null` | `null` | `null` |
+
+GET は開催条件がない、開始まで72時間を超える、開始済み、中止済みのいずれかなら対象外です。それ以外は条件・位置・日時の変更以降の最新記録を返します。`reasons` は `unmet` 以外では空配列です。候補の選定と候補内の `risk_level` には[保留を除く最新の有効な判定](../design/transactions.md#有効な天候判定)を使います。有効な判定がなければ候補のリスクは `null` です。
+
+手動判定中に条件・位置・日時が変わった場合や、開始・中止された場合は結果を破棄し、`409 invalid_state` を返します。開催枠とイベントを再取得し、対象なら再判定できます。削除済みなら `404 not_found` です。
 
 ## 判定ルール
 
@@ -48,7 +55,7 @@ POST /api/v1/slots/{id}/weather-risk   # 主催者がいま判定する
 - 場所はイベントに緯度・経度で登録します（場所名は任意）。
 - 天候を取得できない場合は判定保留にし、誤った自動キャンセルを防ぎます（[外部サービス障害への対応](../design/external-api-resilience.md)）。
 
-開始72時間以内の開催枠は3時間ごとに判定し、主催者は手動でも判定できます。停止中に漏れた判定は起動後に実行します。判定だけでは中止にならず、判定結果が「満たす」または未判定から「満たさない」に変わったときに主催者へ通知します。回復したあとに再び悪化した場合も通知します。判定保留をはさんだだけでは再通知しません。開催条件、位置、開催枠の日時を変えると、それより前の判定は未判定として扱います。
+判定対象の開催枠は3時間ごとに判定し、主催者は手動でも判定できます。停止中に漏れた判定は起動後に実行します。判定だけでは中止にならず、判定結果が「満たす」または未判定から「満たさない」に変わったときに主催者へ通知します。回復したあとに再び悪化した場合も通知します。判定保留をはさんだだけでは再通知しません。開催条件、位置、開催枠の日時を変えると、それより前の判定は未判定として扱います。
 
 ## 天候データ
 

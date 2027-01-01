@@ -97,7 +97,7 @@ WHERE id = $1 AND cancelled_at IS NULL AND reserved_count < capacity;
 
 ## 天候判定の保存
 
-気象 API はトランザクションの外で呼びます。呼ぶ前に読んだ2つの `assessment_reset_at` と中止の有無を、保存時にイベント行をロックして読み直し、変わっていれば結果を捨てます。
+気象 API はトランザクションの外で呼びます。呼ぶ前に読んだ2つの `assessment_reset_at` と中止の有無を、保存時にイベント行をロックして読み直し、変更や開始を検出したら保存・通知・割り当てを行わず結果を捨てます。手動なら `409 invalid_state`、削除済みなら `404 not_found` を返します。
 
 直前の有効な判定が `unmet` でなく、今回が `unmet` なら `weather.unmet` の送信予定を追加します。保存後、そのイベントの振替待ちを割り当てます。
 
