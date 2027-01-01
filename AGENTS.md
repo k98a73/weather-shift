@@ -82,6 +82,20 @@ A ticket is not done when the code works — it is done when Linear reflects it.
 - **Post** a Linear comment describing what changed, where (branch/commit or PR URL), and the verification evidence (tests, gates).
 - **Ask** the user before moving the issue to a completed workflow state.
 
+## Autonomous development
+
+Agents implement and review. Humans set direction and do not review code, so the checks are the safety net.
+
+**Get the human's approval before:**
+
+- Changing acceptance criteria, the API specification, or an ADR decision.
+- Adding or changing a DB migration, deleting data, or changing anything that affects AWS cost.
+- Weakening verification: editing CI workflows, lint settings (`Cargo.toml` `[lints]`, `clippy.toml`), `deny.toml`, `rust-toolchain.toml`, the coverage threshold or exclusions, or branch protection; adding `#[allow]`, `#[expect]` or `#[ignore]`; deleting or loosening a test. Adding stricter checks needs no approval.
+
+Everything else is the agent's call. Report what was approved in the PR body.
+
+**Independent review:** before a PR is merged, a separate agent that does not share the implementation conversation reviews it. Give it only the ticket's acceptance criteria and the diff, and fix or answer every finding.
+
 ## Recording work in docs/articles
 
 When work hits a snag, fails, or requires non-obvious troubleshooting, record it in `docs/articles/` as raw material for future technical articles. Follow the template at [docs/articles/_template.md](docs/articles/_template.md): one file per service/tool named after it (no dates), topics appended as `##` sections. Never include secrets, account emails, project IDs, or tokens.
