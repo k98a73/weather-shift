@@ -1,0 +1,5 @@
+# 新しい lint で CI が突然失敗しないように固定する。更新は専用の PR で行う。
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
