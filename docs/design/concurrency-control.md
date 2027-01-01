@@ -27,11 +27,12 @@ UPDATE event_slots
 SET reserved_count = reserved_count + 1
 WHERE id = $1
   AND cancelled_at IS NULL
-  AND starts_at > now()
+  AND starts_at > clock_timestamp()
   AND reserved_count < capacity
-RETURNING id;
+RETURNING id, starts_at;
 ```
 
+- 更新成功時も、ロック待ちの間に開始時刻を過ぎていないか、返された開始日時と更新直後の DB 時刻を比較します。開始済みなら加算を取り消します。
 - 更新が0件の場合は、開催枠が存在しない場合、中止済みの場合、開始済みの場合、満席の場合を区別します。
 - 予約レコードの作成も同じトランザクションで行います。
 

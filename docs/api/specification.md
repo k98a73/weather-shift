@@ -43,7 +43,7 @@
 | 409 | `already_reserved` / `hold_exists` | 予約済み / 同じ開催枠に仮確保がある |
 | 409 | `invalid_state` / `hold_expired` | 状態に合わない操作 / 仮確保の期限切れ |
 | 409 | `has_reservations` / `capacity_too_small` | 予約や仮確保があり削除や日時変更ができない / 定員が不足 |
-| 409 | `idempotency_conflict` | 同じキーで内容が違う |
+| 409 | `idempotency_conflict` | 有効期間内に同じキーで内容が違う |
 
 ## 認証
 

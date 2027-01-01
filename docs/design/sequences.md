@@ -11,11 +11,11 @@ sequenceDiagram
     participant D as DB
     P->>A: POST /slots/{id}/reservations
     rect rgb(128, 128, 128, 0.15)
-        A->>D: Idempotency-Key を確認
-        A->>D: 定員を確認して加算
+        A->>D: キーの有効期限を確認（有効な再送は保存済み応答で終了）
+        A->>D: 定員を確認して加算し、開始前か再確認
         A->>D: 予約、キー、操作履歴を保存
     end
-    A-->>P: 201 予約（再送には保存済みの結果）
+    A-->>P: 201 予約（期限内の同一要求には保存済みの結果）
 ```
 
 ## 天候判定

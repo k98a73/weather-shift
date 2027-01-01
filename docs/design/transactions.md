@@ -28,21 +28,26 @@ SELECT id FROM event_slots WHERE id = $1 FOR UPDATE;
 
 ## 予約
 
-1. 冪等性キーを `INSERT ... ON CONFLICT DO NOTHING` で登録します。同じキーの処理中の要求があれば、ここで終了を待ちます。登録できなければ保存済みの内容と比べ、一致すれば保存した応答を返し、違えば `idempotency_conflict` にします。
+1. 冪等性キーを `INSERT ... ON CONFLICT DO NOTHING RETURNING created_at` で登録します。登録できなければ同じ複合主キーの行を別の文で `SELECT ... FOR UPDATE` します。
+   - 定期削除で行が消えていれば、登録からやり直します。
+   - ロック後の `clock_timestamp()` が `created_at + interval '24 hours'` 未満なら、要求が一致するときだけ保存済みの応答を返し、違えば `idempotency_conflict` にします。
+   - 期限以降はロックした行の要求ハッシュと作成日時を更新し、応答の2列を NULL に戻して新規要求として続けます。
 2. 枠を1つ確保します。
 
    ```sql
    UPDATE event_slots SET reserved_count = reserved_count + 1
-   WHERE id = $1 AND cancelled_at IS NULL AND starts_at > now() AND reserved_count < capacity
-   RETURNING id;
+   WHERE id = $1 AND cancelled_at IS NULL AND starts_at > clock_timestamp() AND reserved_count < capacity
+   RETURNING id, starts_at;
    ```
+
+   更新直後に別の文で `clock_timestamp()` を取得し、返された `starts_at` 以降なら `slot_started` でロールバックします。`now()` はトランザクション開始時刻のため、ロック待ちを反映できません。
 
    0件なら開催枠を読み、`not_found`、`slot_cancelled`、`slot_started`、`slot_full` の順に判定します。どれにも当てはまらない場合（読み直すまでに席が空いた場合）も `slot_full` を返します。
 3. 参加者がこの開催枠の仮確保を持っていれば `hold_exists` にします。
 4. 予約を追加します。一意制約の違反は `already_reserved` です。
 5. 操作履歴と応答を保存します。
 
-失敗した場合は全体を取り消すため、冪等性キーは残りません。
+失敗した場合は全体を取り消すため、新しいキーは残らず、再利用した行は期限切れの状態に戻ります。
 
 ## 仮確保の割り当て
 
