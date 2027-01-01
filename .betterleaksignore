@@ -1,0 +1,5 @@
+# .agents/skills/security-audit/deps/scan-deps.test.cjs のテストフィクスチャ（ダミーの URI。実在の認証情報ではない）
+d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1
+
+# 外部スキル(cloudflare/security-audit-skill)追加時に含まれたテストフィクスチャ（b9ae330）。実在の認証情報ではない
+30c952fab122c3f9759f02a6d95c3758b246b4fee239957b2d4fee46e26170c4

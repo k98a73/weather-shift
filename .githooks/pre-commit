@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+# Betterleaks 2.0.3 (go install github.com/betterleaks/betterleaks/v2@v2.0.3)
+if ! command -v betterleaks >/dev/null 2>&1; then
+    printf '%s\n' 'betterleaks が見つかりません。次のコマンドでインストールしてください。' \
+        'go install github.com/betterleaks/betterleaks/v2@v2.0.3' >&2
+    exit 1
+fi
+
+# v1 の betterleaks が PATH にあると --git-diff が使えないため、v2 かどうかを確認する。
+if ! betterleaks stdin --help 2>&1 | grep -q -- '--git-diff'; then
+    printf '%s\n' 'PATH 上の betterleaks が v2 ではありません。v2.0.3 を PATH の先頭に置いてください。' \
+        'go install github.com/betterleaks/betterleaks/v2@v2.0.3' >&2
+    exit 1
+fi
+
+if ! git diff --cached --no-ext-diff --no-textconv --no-color -U0 | betterleaks stdin --git-diff --ignore-file=.betterleaksignore --no-banner --no-color --redact -l warn; then
+    printf '%s\n' '' 'Betterleaks: 秘密情報らしき文字列を検出したため、コミットを中止しました。' \
+        '値を削除するか、誤検知であれば内容を確認してから再度コミットしてください。' >&2
+    exit 1
+fi

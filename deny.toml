@@ -1,0 +1,25 @@
+# cargo-deny の設定。実行: cargo deny check
+# 方針: 既知の脆弱性・未メンテ依存を拒否し、ライセンスは MIT / Apache-2.0 に限定する。
+
+[advisories]
+# 脆弱性（RUSTSEC）が見つかった依存は拒否する（デフォルト deny）。
+yanked = "deny"
+
+[licenses]
+# 依存のライセンスは許可リストに含まれるものだけ通す。
+allow = [
+    "MIT",
+    "Apache-2.0",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+# 未知の git ソースや crates.io 以外のレジストリからの依存を拒否する。
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
