@@ -76,7 +76,7 @@ WHERE id = $1 AND cancelled_at IS NULL AND reserved_count < capacity;
 | 開催枠の追加 | 所有者による追加 | 開催枠を追加。割り当て |
 | 開催条件・位置の変更 | 所有者による変更 | イベントと `assessment_reset_at` を更新。割り当て |
 | 定員の変更 | 新しい定員が `reserved_count` 以上 | 定員を更新。増えたら割り当て |
-| 日時の変更 | 有効な予約も仮確保もない | 日時と `assessment_reset_at` を更新。割り当て |
+| 日時の変更 | 終了前で（違えば `invalid_state`）、有効な予約も仮確保もない | 日時と `assessment_reset_at` を更新。割り当て |
 | 削除 | 未中止で、予約（取消済みを含む）も仮確保もない | 開催枠を削除。イベントは全開催枠が条件を満たすときだけ削除 |
 
 取消済みと完了の予約は `waiting_since` を NULL にします。通知の送信予定と操作履歴は、各操作と同じトランザクションで保存します。中止で仮確保できなかった予約と、仮確保を外して選び直せなかった予約には `reservation.waiting` を送ります。
