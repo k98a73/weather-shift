@@ -1,4 +1,3 @@
-# Rust の版は rust-toolchain.toml と揃える。
 FROM rust:1.100.1-slim-trixie@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e AS build
 WORKDIR /app
 COPY Cargo.toml Cargo.lock build.rs ./

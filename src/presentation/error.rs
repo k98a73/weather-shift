@@ -4,9 +4,8 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::application::check_health::Unavailable;
+use crate::application::check_health::DatabaseUnavailable;
 
-/// API が返すエラー。状態と `code` の対応は docs/api/specification.md に従う。
 pub enum ApiError {
     NotFound,
     MethodNotAllowed,
@@ -62,8 +61,8 @@ impl IntoResponse for ApiError {
     }
 }
 
-impl From<Unavailable> for ApiError {
-    fn from(_: Unavailable) -> Self {
+impl From<DatabaseUnavailable> for ApiError {
+    fn from(_: DatabaseUnavailable) -> Self {
         Self::Unavailable
     }
 }

@@ -1,22 +1,21 @@
-use crate::infrastructure::database::Database;
+use crate::infrastructure::database::MigratedDatabase;
 
 #[derive(Clone)]
 pub struct HealthCheck {
-    database: Database,
+    database: MigratedDatabase,
 }
 
-/// DB に接続できない。
-pub struct Unavailable;
+pub struct DatabaseUnavailable;
 
 impl HealthCheck {
-    pub fn new(database: Database) -> Self {
+    pub fn new(database: MigratedDatabase) -> Self {
         Self { database }
     }
 
-    pub async fn run(&self) -> Result<(), Unavailable> {
+    pub async fn run(&self) -> Result<(), DatabaseUnavailable> {
         self.database.ping().await.map_err(|error| {
             tracing::error!(%error, "database is unavailable");
-            Unavailable
+            DatabaseUnavailable
         })
     }
 }
