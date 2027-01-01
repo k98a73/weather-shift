@@ -75,8 +75,17 @@ launch() {
     trap 'status=$?; [ $status -eq 0 ] || cleanup >&2; exit $status' EXIT
 
     printf '%s\n' "$pg_bin" >"$state/pg.bin"
-    (cd "$root" && cargo build --locked --quiet)
-    cp "$root/target/debug/weather-shift" "$state/weather-shift"
+    local executable
+    executable="$(cd "$root" && cargo build --locked --quiet --bin weather-shift --message-format=json-render-diagnostics |
+        python3 -I -c '
+import json, sys
+paths = [m["executable"] for m in map(json.loads, sys.stdin)
+         if m.get("executable") and m["target"]["name"] == "weather-shift"]
+if len(paths) != 1:
+    sys.exit("expected one weather-shift executable from Cargo")
+print(paths[0])
+')"
+    cp "$executable" "$state/weather-shift"
     {
         echo "head: $(git -C "$root" rev-parse HEAD)"
         echo "uncommitted:"
