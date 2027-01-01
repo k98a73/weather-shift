@@ -34,6 +34,15 @@ class Checks(unittest.TestCase):
                 self.assertTrue(risk("src/application/client.rs", "+let t = 1; // " + marker))
                 self.assertTrue(risk("docs/articles/tool.md", "+" + marker, deletions=0))
 
+    def test_disabled_modules(self):
+        for patch in ("-mod tests;", "-    pub mod slot;", "-pub(crate) mod hold;",
+                      "+#[cfg(any())]", "+#![cfg(any())]", "+#[cfg(all(test, any()))]", "+#[cfg("):
+            with self.subTest(patch=patch):
+                self.assertTrue(risk("src/lib.rs", patch))
+        for patch in ("+mod tests;", "+#[cfg(test)]", "+    # [ cfg ( test ) ]"):
+            with self.subTest(patch=patch):
+                self.assertIsNone(risk("src/lib.rs", patch))
+
     def test_database_module_root(self):
         self.assertIsNotNone(risk("src/infrastructure/database.rs"))
 

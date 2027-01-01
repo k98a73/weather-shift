@@ -14,6 +14,8 @@ PROTECTED = re.compile(
     r"|^(GLOSSARY|docs/roadmap|docs/release-checklist)\.md$|\.(sql|tf|tfvars|tf\.json)$", re.I
 )
 SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(allow|expect|ignore|cfg_attr)\b")
+# #[cfg(test)] はテストを置くたびに増えるため除く。
+CFG = re.compile(r"#\s*!?\s*\[\s*cfg\b(?!\s*\(\s*test\s*\)\s*\])")
 SCAN_ALLOW = re.compile(r"(betterleaks|gitleaks):allow")
 
 
@@ -33,11 +35,11 @@ def reason(change):
     if name.startswith("tests/") and change["deletions"]:
         return "possible test removal"
     if name.endswith(".rs"):
-        if SUPPRESSION.search(added):
+        if SUPPRESSION.search(added) or CFG.search(added):
             return "lint or test suppression"
         if change["deletions"] and (
             change["status"] in ("removed", "renamed")
-            or re.search(r"^-[ \t]*(?:#.*test|.*\b(?:assert\w*|panic|matches)\s*!|.*\bfn test_)", patch, re.M)
+            or re.search(r"^-[ \t]*(?:#.*test|.*\b(?:assert\w*|panic|matches)\s*!|.*\bfn test_|(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+\w+[ \t]*;)", patch, re.M)
         ):
             return "possible test removal"
     return None
