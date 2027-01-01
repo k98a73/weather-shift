@@ -63,8 +63,6 @@ private def sDead : LocalSlot := .dead
 
 private def sI32 (v : BitVec 128) : LocalSlot := .immediate (some (.scalar ⟨.i32, true, v⟩))
 
-private def sI64 (v : BitVec 128) : LocalSlot := .immediate (some (.scalar ⟨.i64, true, v⟩))
-
 private def sBool (v : Bool) : LocalSlot := .immediate (some (.bool v))
 
 /-- An assignment that succeeds at the statement level: the destination is a plain local, the
