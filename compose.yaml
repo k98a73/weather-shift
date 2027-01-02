@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:18-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - 127.0.0.1:5432:5432
+    healthcheck:
+      # 初期化中の一時サーバーはソケットだけで待ち受けるため、TCP で確かめる。
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 2s
+      retries: 30
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://postgres@db:5432/postgres
+    ports:
+      - 127.0.0.1:8080:8080
+    depends_on:
+      db:
+        condition: service_healthy

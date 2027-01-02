@@ -11,7 +11,7 @@
 | 技術 | Rust / Axum / PostgreSQL / AWS (Terraform) |
 | 設計の主眼 | 同時実行制御、冪等性、外部サービス障害への対応 |
 | 開発体制 | 個人開発 |
-| 現在の状況 | **設計が完了し、API は実装前**です（[ロードマップ](#ロードマップ)） |
+| 現在の状況 | **設計が完了し、API の土台を実装**しました。業務機能は実装前です（[ロードマップ](#ロードマップ)） |
 
 ## 主な機能（予定）
 
@@ -36,6 +36,27 @@ flowchart LR
 ```
 
 空きがない場合の「振替待ち」を含む詳しいルールは、[プロダクト概要](docs/product/overview.md)を参照してください。
+
+## ローカルで起動
+
+Docker が必要です。
+
+```bash
+docker compose up --build
+```
+
+アプリは起動時にマイグレーションを実行します。
+
+- Swagger UI: <http://127.0.0.1:8080/swagger-ui>
+- ヘルスチェック: <http://127.0.0.1:8080/health>
+
+統合テストは実際の PostgreSQL を使います。テストごとに使い捨ての DB を作り、終わると削除します。
+
+```bash
+docker compose up -d --wait db
+export DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres
+cargo test
+```
 
 ## 設計上の工夫
 

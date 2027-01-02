@@ -1,5 +1,5 @@
 # cargo-deny の設定。実行: cargo deny check
-# 方針: 既知の脆弱性・未メンテ依存を拒否し、ライセンスは MIT / Apache-2.0 に限定する。
+# 方針: 既知の脆弱性・未メンテ依存を拒否し、ライセンスは許可リストに限定する。
 
 [advisories]
 # 脆弱性（RUSTSEC）が見つかった依存は拒否する（デフォルト deny）。
@@ -10,6 +10,9 @@ yanked = "deny"
 allow = [
     "MIT",
     "Apache-2.0",
+    "Unicode-3.0",
+    "Zlib",
+    "BSD-3-Clause",
 ]
 confidence-threshold = 0.8
 

@@ -52,6 +52,36 @@ class Checks(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertIsNone(risk("Cargo.toml", "+" + line, deletions=0))
 
+    def test_disguised_attributes(self):
+        for patch in ("+#[r#ignore]", "+#[r#cfg(any())]", "+#[/* */ allow(unused)]",
+                      "+#/* /* */ */[ignore]", "+#! // x\n+[expect(dead_code)]",
+                      '+#[path = "empty.rs"]'):
+            with self.subTest(patch=patch):
+                self.assertTrue(risk("src/lib.rs", patch, deletions=0))
+
+    def test_disabled_by_addition(self):
+        for patch in ("+/*", "+    return;", "+    return Ok(());",
+                      "+    if true { return; }", "+    if true { return Ok(()) }", "+    _ => return,"):
+            with self.subTest(patch=patch):
+                self.assertTrue(risk("src/lib.rs", patch, deletions=0))
+
+    def test_removed_macro_checks(self):
+        for patch in ("-    debug_assert!(ok);", "-    debug_assert_eq!(a, b);", "-    unreachable!();"):
+            with self.subTest(patch=patch):
+                self.assertTrue(risk("src/lib.rs", patch))
+
+    def test_moved_out_of_compilation(self):
+        for name, previous in (("docs/health.txt", "tests/api/health.rs"), ("src/old.txt", "src/lib.rs"),
+                               ("src/unused.rs", "tests/api.rs")):
+            with self.subTest(name=name):
+                self.assertTrue(risk(name, status="renamed", previous_filename=previous))
+
+    def test_overriding_config_and_targets(self):
+        self.assertTrue(risk(".clippy.toml", deletions=0))
+        for patch in ("+doctest = false", '+"test" = false', "+[[test]]", '+path = "empty.rs"'):
+            with self.subTest(patch=patch):
+                self.assertTrue(risk("Cargo.toml", patch, deletions=0))
+
     def test_database_module_root(self):
         self.assertIsNotNone(risk("src/infrastructure/database.rs"))
 
