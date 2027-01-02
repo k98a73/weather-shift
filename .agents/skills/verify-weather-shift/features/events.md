@@ -27,7 +27,7 @@ Preconditions: `$V doctor <run>` が `ok:`。[登録とログイン](auth.md)の
 - **作成。** `WEATHER_SHIFT_TOKEN=<owner> $V req <run> event-create POST /api/v1/events '{"name":" 週末キャンプ ","latitude":35.5,"longitude":138.75,"location_name":"ふもとの広場","max_wind_speed_mps":10.5}'` → `201`。`name` は前後の空白がなく、`organizer_id` は所有者の ID、`description` は空文字、`max_precipitation_probability` は `null`。
 - **取得。** `WEATHER_SHIFT_TOKEN` なしで `event-read` として `GET /api/v1/events/<id>` → `200`、本文は作成時と同じ。
 - **一覧。** さらに2件作成し、`event-list-first` として `GET '/api/v1/events?limit=2'` → 2件と、2件目の ID の `next_cursor`。`event-list-last` として `&cursor=<next_cursor>` を付ける → 残りの1件と `next_cursor: null`。
-- **権限。** `WEATHER_SHIFT_TOKEN` なしの作成を `event-unauthorized` → `401`。`<participant>` での作成を `event-forbidden-participant`、`<other>` での `PATCH` と `DELETE` を `event-forbidden-update`、`event-forbidden-delete` として送る → `403`。もう一度取得し、イベントが変わっていないことを `event-forbidden-after` に残す。
+- **権限。** `WEATHER_SHIFT_TOKEN` なしの作成を `event-unauthorized` → `401`、`WWW-Authenticate: Bearer`。`<participant>` での作成を `event-forbidden-participant`、`<other>` での `PATCH` と `DELETE` を `event-forbidden-update`、`event-forbidden-delete` として送る → `403`。もう一度取得し、イベントが変わっていないことを `event-forbidden-after` に残す。
 - **変更。** `<owner>` で `event-update` として `PATCH` に `{"name":"平日キャンプ","location_name":null}` → `200`。`name` と `location_name` だけが変わる。
 - **入力エラー。** `<owner>` で `{"latitude":90.1}` を `event-invalid-value`、`{"name":null}` を `event-invalid-null` として `PATCH` に送る。`GET /api/v1/events/1` を `event-invalid-id`、`GET '/api/v1/events?limit=101'` を `event-invalid-limit` として送る → すべて `400`、`code` が `invalid_request`。
 - **削除。** `<owner>` で `event-delete` → `204`。`event-deleted` として取得し、`event-delete-again` としてもう一度削除する → `404`。
