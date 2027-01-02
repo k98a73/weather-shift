@@ -10,7 +10,7 @@
 
 ## 操作の決まり
 
-- HTTP は `$V req <run> <name> <METHOD> <path>` で送る。`<name>` は機能 ID にする。
+- HTTP は `$V req <run> <name> <METHOD> <path> [json]` で送る。`<name>` は機能 ID にする。
 - `db-stop` した run は、確認が終わったら `db-start` で戻す。
 
 ## 報告
@@ -20,6 +20,7 @@
 
 ## 機能
 
+- [登録とログイン](auth.md): 利用者の登録、JWT の発行、入力エラー
 - [ヘルスチェック](health.md): 正常時の 200 と、DB 障害時の 503
 - [起動と停止](startup.md): マイグレーション、起動失敗、SIGTERM
 - [API ドキュメント](api-docs.md): Swagger UI と OpenAPI 文書

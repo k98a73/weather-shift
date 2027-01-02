@@ -44,7 +44,6 @@
 - [ ] `scripts/verify.sh` を実行
 - [ ] 定員判定に影響する場合は Anneal の証明と実装の対応を確認
 - [ ] `verify-weather-shift`を実行
-- [ ] `verify-approval-policy`を実行
 - [ ] `maintain-verification-skill`を実行
 - [ ] `maintain-formal-verification-skill`を実行
 - [ ] `statechart`を実行

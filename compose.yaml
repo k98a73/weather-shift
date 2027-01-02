@@ -15,6 +15,7 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://postgres@db:5432/postgres
+      JWT_SECRET: local-only-jwt-secret-do-not-use-elsewhere
     ports:
       - 127.0.0.1:8080:8080
     depends_on:

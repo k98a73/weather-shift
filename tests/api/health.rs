@@ -1,7 +1,7 @@
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
-use sqlx::{AssertSqlSafe, ConnectOptions, Connection};
+use sqlx::{ConnectOptions, Connection};
 
-use crate::support::{TestApp, assert_problem};
+use crate::support::{TestApp, assert_problem, drop_database};
 
 #[sqlx::test(migrations = false)]
 async fn returns_200_after_migrations_ran(_: PgPoolOptions, database: PgConnectOptions) {
@@ -21,19 +21,7 @@ async fn returns_503_when_the_database_goes_away(_: PgPoolOptions, database: PgC
     let app = TestApp::start(&database).await;
     assert_eq!(app.get("/health").await.status(), 200);
 
-    let name = database.get_database().unwrap();
-    let mut server = database
-        .clone()
-        .database("postgres")
-        .connect()
-        .await
-        .unwrap();
-    sqlx::query(AssertSqlSafe(format!(
-        r#"DROP DATABASE "{name}" WITH (FORCE)"#
-    )))
-    .execute(&mut server)
-    .await
-    .unwrap();
+    drop_database(&database).await;
 
     assert_problem(
         app.get("/health").await,

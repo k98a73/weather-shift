@@ -1,14 +1,24 @@
 use axum::Json;
-use axum::http::{StatusCode, header};
+use axum::extract::rejection::JsonRejection;
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::application::check_health::DatabaseUnavailable;
+use crate::application::login::LoginError;
+use crate::application::register::RegisterError;
+use crate::domain::user::InvalidValue;
 
 pub enum ApiError {
+    InvalidRequest(&'static str),
+    Unauthorized,
+    InvalidCredentials,
+    Forbidden,
+    DemoRestricted,
     NotFound,
     MethodNotAllowed,
+    EmailTaken,
     Unavailable,
 }
 
@@ -25,7 +35,38 @@ pub struct Problem {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
+        let requires_bearer_challenge = matches!(self, Self::Unauthorized);
         let (status, title, code, detail) = match self {
+            Self::InvalidRequest(detail) => (
+                StatusCode::BAD_REQUEST,
+                "Bad Request",
+                "invalid_request",
+                detail,
+            ),
+            Self::Unauthorized => (
+                StatusCode::UNAUTHORIZED,
+                "Unauthorized",
+                "unauthorized",
+                "ログインが必要です。",
+            ),
+            Self::InvalidCredentials => (
+                StatusCode::UNAUTHORIZED,
+                "Unauthorized",
+                "invalid_credentials",
+                "メールアドレスかパスワードが違います。",
+            ),
+            Self::Forbidden => (
+                StatusCode::FORBIDDEN,
+                "Forbidden",
+                "forbidden",
+                "この操作をする権限がありません。",
+            ),
+            Self::DemoRestricted => (
+                StatusCode::FORBIDDEN,
+                "Forbidden",
+                "demo_restricted",
+                "公開デモでは新規登録できません。",
+            ),
             Self::NotFound => (
                 StatusCode::NOT_FOUND,
                 "Not Found",
@@ -37,6 +78,12 @@ impl IntoResponse for ApiError {
                 "Method Not Allowed",
                 "method_not_allowed",
                 "このメソッドは使えません。",
+            ),
+            Self::EmailTaken => (
+                StatusCode::CONFLICT,
+                "Conflict",
+                "email_taken",
+                "このメールアドレスは登録済みです。",
             ),
             Self::Unavailable => (
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -52,17 +99,53 @@ impl IntoResponse for ApiError {
             code,
             detail,
         };
-        (
+        let mut response = (
             status,
             [(header::CONTENT_TYPE, "application/problem+json")],
             Json(problem),
         )
-            .into_response()
+            .into_response();
+        if requires_bearer_challenge {
+            response
+                .headers_mut()
+                .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+        }
+        response
     }
 }
 
 impl From<DatabaseUnavailable> for ApiError {
     fn from(_: DatabaseUnavailable) -> Self {
         Self::Unavailable
+    }
+}
+
+impl From<JsonRejection> for ApiError {
+    fn from(_: JsonRejection) -> Self {
+        Self::InvalidRequest("本文を JSON として読み取れないか、項目に過不足があります。")
+    }
+}
+
+impl From<InvalidValue> for ApiError {
+    fn from(InvalidValue(detail): InvalidValue) -> Self {
+        Self::InvalidRequest(detail)
+    }
+}
+
+impl From<RegisterError> for ApiError {
+    fn from(error: RegisterError) -> Self {
+        match error {
+            RegisterError::EmailTaken => Self::EmailTaken,
+            RegisterError::Database(error) => error.into(),
+        }
+    }
+}
+
+impl From<LoginError> for ApiError {
+    fn from(error: LoginError) -> Self {
+        match error {
+            LoginError::InvalidCredentials => Self::InvalidCredentials,
+            LoginError::Database(error) => error.into(),
+        }
     }
 }

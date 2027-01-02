@@ -7,15 +7,19 @@ pub struct HealthCheck {
 
 pub struct DatabaseUnavailable;
 
+impl From<sqlx::Error> for DatabaseUnavailable {
+    fn from(error: sqlx::Error) -> Self {
+        tracing::error!(%error, "database is unavailable");
+        Self
+    }
+}
+
 impl HealthCheck {
     pub fn new(database: MigratedDatabase) -> Self {
         Self { database }
     }
 
     pub async fn run(&self) -> Result<(), DatabaseUnavailable> {
-        self.database.ping().await.map_err(|error| {
-            tracing::error!(%error, "database is unavailable");
-            DatabaseUnavailable
-        })
+        Ok(self.database.ping().await?)
     }
 }

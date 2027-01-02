@@ -1,6 +1,7 @@
+use serde_json::json;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
-use crate::support::{TestApp, json};
+use crate::support::{self, TestApp};
 
 #[sqlx::test(migrations = false)]
 async fn swagger_ui_shows_the_openapi_document(_: PgPoolOptions, database: PgConnectOptions) {
@@ -18,9 +19,48 @@ async fn swagger_ui_shows_the_openapi_document(_: PgPoolOptions, database: PgCon
             .contains("/api-docs/openapi.json")
     );
 
-    let document = json(app.get("/api-docs/openapi.json").await).await;
+    let document = support::json(app.get("/api-docs/openapi.json").await).await;
     let responses = &document["paths"]["/health"]["get"]["responses"];
     assert!(responses["200"].is_object());
     let problem = &responses["503"]["content"]["application/problem+json"]["schema"]["$ref"];
     assert_eq!(problem, "#/components/schemas/Problem");
+}
+
+#[sqlx::test(migrations = false)]
+async fn openapi_documents_authentication(_: PgPoolOptions, database: PgConnectOptions) {
+    let app = TestApp::start(&database).await;
+
+    let document = support::json(app.get("/api-docs/openapi.json").await).await;
+
+    for (path, success, errors) in [
+        ("/api/v1/auth/register", "201", ["400", "409", "503"]),
+        ("/api/v1/auth/login", "200", ["400", "401", "503"]),
+    ] {
+        let responses = &document["paths"][path]["post"]["responses"];
+        assert!(responses[success]["content"]["application/json"].is_object());
+        for status in errors {
+            let problem =
+                &responses[status]["content"]["application/problem+json"]["schema"]["$ref"];
+            assert_eq!(problem, "#/components/schemas/Problem", "{path} {status}");
+        }
+    }
+    assert_eq!(
+        document["paths"]["/api/v1/auth/register"]["post"]["responses"]["403"]["content"]["application/problem+json"]
+            ["schema"]["$ref"],
+        "#/components/schemas/Problem"
+    );
+    let schemas = &document["components"]["schemas"];
+    let register = &schemas["RegisterRequest"];
+    assert_eq!(
+        register["required"],
+        json!(["name", "email", "password", "role"])
+    );
+    assert_eq!(register["properties"]["name"]["minLength"], 1);
+    assert_eq!(register["properties"]["name"]["maxLength"], 100);
+    assert_eq!(schemas["Role"]["enum"], json!(["organizer", "participant"]));
+    for request in [register, &schemas["LoginRequest"]] {
+        assert_eq!(request["properties"]["email"]["maxLength"], 254);
+        assert_eq!(request["properties"]["password"]["minLength"], 15);
+        assert_eq!(request["properties"]["password"]["maxLength"], 128);
+    }
 }
