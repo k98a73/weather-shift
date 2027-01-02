@@ -1,8 +1,10 @@
 use uuid::Uuid;
 
 use crate::application::check_health::DatabaseUnavailable;
+use crate::application::event_slots::ensure_deletable;
 use crate::domain::event::{Event, EventChanges, EventDetails, EventId};
-use crate::domain::user::UserId;
+use crate::domain::event_slot::EventSlotChangeError;
+use crate::domain::user::{InvalidValue, UserId};
 use crate::infrastructure::database::audit_logs::{Action, Target};
 use crate::infrastructure::database::{MigratedDatabase, Transaction};
 
@@ -19,12 +21,30 @@ pub struct EventPage {
 pub enum EventError {
     NotFound,
     NotOwner,
+    SlotCancelled,
+    SlotEnded,
+    InvalidValue(InvalidValue),
     Database(DatabaseUnavailable),
 }
 
 impl From<sqlx::Error> for EventError {
     fn from(error: sqlx::Error) -> Self {
         Self::Database(error.into())
+    }
+}
+
+impl From<InvalidValue> for EventError {
+    fn from(error: InvalidValue) -> Self {
+        Self::InvalidValue(error)
+    }
+}
+
+impl From<EventSlotChangeError> for EventError {
+    fn from(error: EventSlotChangeError) -> Self {
+        match error {
+            EventSlotChangeError::Ended => Self::SlotEnded,
+            EventSlotChangeError::Invalid(error) => error.into(),
+        }
     }
 }
 
@@ -97,6 +117,14 @@ impl Events {
     pub async fn delete(&self, actor: UserId, id: EventId) -> Result<(), EventError> {
         let mut transaction = self.database.begin().await?;
         lock_owned_event(&mut transaction, actor, id).await?;
+        let slots = transaction.lock_event_slots_of(id).await?;
+        let mut slot_ids = Vec::with_capacity(slots.len());
+        for (slot_id, is_cancelled) in slots {
+            ensure_deletable(is_cancelled)?;
+            slot_ids.push(slot_id);
+        }
+        transaction.delete_event_slots_of(id).await?;
+        transaction.record_slot_deletions(actor, &slot_ids).await?;
         transaction.delete_event(id).await?;
         transaction
             .record_operation(actor, Action::Delete, Target::Event(id))
@@ -106,7 +134,7 @@ impl Events {
     }
 }
 
-async fn lock_owned_event(
+pub async fn lock_owned_event(
     transaction: &mut Transaction,
     actor: UserId,
     id: EventId,

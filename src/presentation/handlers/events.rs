@@ -15,7 +15,7 @@ use crate::domain::event::{
 use crate::domain::user::{InvalidValue, Name};
 use crate::presentation::authentication::Organizer;
 use crate::presentation::error::{ApiError, Problem};
-use crate::presentation::handlers::Object;
+use crate::presentation::handlers::{Object, check_limit, default_limit};
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -26,10 +26,6 @@ pub struct ListEventsQuery {
     limit: u8,
     /// 前のページの `next_cursor`。省略すると先頭から返す
     cursor: Option<Uuid>,
-}
-
-fn default_limit() -> u8 {
-    20
 }
 
 #[derive(Serialize, ToSchema)]
@@ -206,12 +202,9 @@ pub async fn list_events(
     query: Result<Query<ListEventsQuery>, QueryRejection>,
 ) -> Result<Json<EventListResponse>, ApiError> {
     let Query(ListEventsQuery { limit, cursor }) = query?;
-    if !(1..=100).contains(&limit) {
-        return Err(ApiError::InvalidRequest(
-            "limit は1〜100で指定してください。",
-        ));
-    }
-    let page = events.list(cursor.map(EventId), limit).await?;
+    let page = events
+        .list(cursor.map(EventId), check_limit(limit)?)
+        .await?;
     Ok(Json(EventListResponse {
         items: page.items.into_iter().map(EventResponse::from).collect(),
         next_cursor: page.next_cursor.map(|id| id.0),
@@ -290,7 +283,7 @@ pub async fn update_event(
     Ok(Json(event.into()))
 }
 
-/// イベントを削除する
+/// イベントを開催枠ごと削除する
 #[utoipa::path(
     delete,
     path = "/api/v1/events/{id}",
@@ -301,6 +294,7 @@ pub async fn update_event(
         (status = 401, description = "未認証か期限切れ（`unauthorized`）", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "所有者でない（`forbidden`）", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "イベントがない（`not_found`）", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "中止した開催枠がある（`slot_cancelled`）", body = Problem, content_type = "application/problem+json"),
         (status = 503, description = "DB に接続できない（`unavailable`）", body = Problem, content_type = "application/problem+json"),
     ),
     security(("bearer" = []))
