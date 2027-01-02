@@ -20,10 +20,10 @@ python3 verification/event-writes/check.py
 
 ## コードとの対応
 
-照合済みコミットは `a1f01ca904c2143c7f3162a64ac30a15bfd348f030cf9fb799be6c9dee1b1528`。毎回次の差分と未追跡の関連ファイルを確認する。
+照合済みコミットは `933772aa460b01fefeff1c8796189a0113536db477849889d4de9ab7f0776691`。毎回次の差分と未追跡の関連ファイルを確認する。
 
 ```sh
-git diff a1f01ca904c2143c7f3162a64ac30a15bfd348f030cf9fb799be6c9dee1b1528 -- src/application/events.rs src/application/event_slots.rs src/domain/event.rs src/infrastructure/database.rs src/infrastructure/database/ migrations/
+git diff 933772aa460b01fefeff1c8796189a0113536db477849889d4de9ab7f0776691 -- src/application/events.rs src/application/event_slots.rs src/domain/event.rs src/infrastructure/database.rs src/infrastructure/database/ migrations/
 ```
 
 - `src/application/events.rs` の `Events::update` と `Events::delete` は同じトランザクション内で `lock_owned_event`、書き込み、監査ログ、コミットの順に進む。`Events::delete` は `lock_owned_event` の後に開催枠もロックして削除する。`src/application/event_slots.rs` の追加・変更・削除も `lock_owned_event` を呼ぶが、イベント行は書き換えない。どちらもイベント行の値に影響しないため省略する。
