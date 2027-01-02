@@ -233,6 +233,13 @@ async fn login_does_not_reveal_whether_the_email_is_registered(
     let wrong = support::json(wrong).await;
     assert_eq!(wrong["code"], "invalid_credentials");
     assert_eq!(support::json(unknown).await, wrong);
+    let again = app
+        .post(
+            LOGIN,
+            &json!({"email": "taro@example.com", "password": wrong_password}),
+        )
+        .await;
+    assert_problem(again, 401, "Unauthorized", "invalid_credentials").await;
 }
 
 #[sqlx::test(migrations = false)]
