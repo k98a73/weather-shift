@@ -403,3 +403,23 @@ async fn demo_rejects_registration_but_allows_login(_: PgPoolOptions, database: 
     let credentials = json!({"email": email, "password": PASSWORD});
     assert_eq!(demo.post(LOGIN, &credentials).await.status(), 200);
 }
+
+#[sqlx::test(migrations = false)]
+async fn register_rejects_array(_: PgPoolOptions, database: PgConnectOptions) {
+    let app = TestApp::start(&database).await;
+    let email = "taro@example.com";
+    let array = json!(["山田太郎", email, PASSWORD, "organizer"]);
+    assert_invalid_request(app.post(REGISTER, &array).await).await;
+    assert_eq!(
+        app.post(REGISTER, &user(email, "organizer")).await.status(),
+        201
+    );
+}
+
+#[sqlx::test(migrations = false)]
+async fn login_rejects_array(_: PgPoolOptions, database: PgConnectOptions) {
+    let app = TestApp::start(&database).await;
+    sign_up(&app, "organizer").await;
+    let array = json!(["organizer@example.com", PASSWORD]);
+    assert_invalid_request(app.post(LOGIN, &array).await).await;
+}

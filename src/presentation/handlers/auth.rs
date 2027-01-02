@@ -11,6 +11,13 @@ use crate::application::register::Register;
 use crate::domain::user::{Email, Name, Password, Role};
 use crate::presentation::error::{ApiError, Problem};
 
+// Serde は構造体を配列からも復元するため、flatten でトップレベルをオブジェクトに限定する。
+#[derive(Deserialize)]
+pub struct Object<T> {
+    #[serde(flatten)]
+    fields: T,
+}
+
 #[derive(Deserialize, ToSchema)]
 pub struct RegisterRequest {
     /// 前後の空白を除いて1〜100文字
@@ -68,9 +75,9 @@ pub struct LoginResponse {
 )]
 pub async fn register(
     State(register): State<Register>,
-    body: Result<Json<RegisterRequest>, JsonRejection>,
+    body: Result<Json<Object<RegisterRequest>>, JsonRejection>,
 ) -> Result<(StatusCode, Json<UserResponse>), ApiError> {
-    let Json(body) = body?;
+    let Json(Object { fields: body }) = body?;
     let user = register
         .run(
             Name::parse(&body.name)?,
@@ -102,9 +109,9 @@ pub async fn register(
 )]
 pub async fn login(
     State(login): State<Login>,
-    body: Result<Json<LoginRequest>, JsonRejection>,
+    body: Result<Json<Object<LoginRequest>>, JsonRejection>,
 ) -> Result<Json<LoginResponse>, ApiError> {
-    let Json(body) = body?;
+    let Json(Object { fields: body }) = body?;
     let access_token = login
         .run(&Email::parse(&body.email)?, Password::parse(body.password)?)
         .await?;
