@@ -96,7 +96,7 @@ impl EventSlots {
 
     pub async fn delete(&self, actor: UserId, id: EventSlotId) -> Result<(), EventError> {
         let (mut transaction, slot) = self.lock_owned_slot(actor, id).await?;
-        ensure_deletable(&slot)?;
+        ensure_deletable(slot.cancelled_at.is_some())?;
         transaction.delete_event_slot(slot.id).await?;
         transaction
             .record_operation(actor, Action::Delete, Target::EventSlot(slot.id))
@@ -121,8 +121,8 @@ impl EventSlots {
     }
 }
 
-pub fn ensure_deletable(slot: &EventSlot) -> Result<(), EventError> {
-    if slot.cancelled_at.is_some() {
+pub fn ensure_deletable(is_cancelled: bool) -> Result<(), EventError> {
+    if is_cancelled {
         return Err(EventError::SlotCancelled);
     }
     Ok(())

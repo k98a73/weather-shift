@@ -118,11 +118,12 @@ impl Events {
         let mut transaction = self.database.begin().await?;
         lock_owned_event(&mut transaction, actor, id).await?;
         let slots = transaction.lock_event_slots_of(id).await?;
-        for slot in &slots {
-            ensure_deletable(slot)?;
+        let mut slot_ids = Vec::with_capacity(slots.len());
+        for (slot_id, is_cancelled) in slots {
+            ensure_deletable(is_cancelled)?;
+            slot_ids.push(slot_id);
         }
         transaction.delete_event_slots_of(id).await?;
-        let slot_ids: Vec<_> = slots.iter().map(|slot| slot.id).collect();
         transaction.record_slot_deletions(actor, &slot_ids).await?;
         transaction.delete_event(id).await?;
         transaction

@@ -102,18 +102,21 @@ impl Transaction {
     pub async fn lock_event_slots_of(
         &mut self,
         event_id: EventId,
-    ) -> Result<Vec<EventSlot>, sqlx::Error> {
-        sqlx::query_as::<_, EventSlotRow>(
-            "SELECT id, event_id, starts_at, ends_at, capacity, reserved_count, cancelled_at
+    ) -> Result<Vec<(EventSlotId, bool)>, sqlx::Error> {
+        sqlx::query(
+            "SELECT id, cancelled_at IS NOT NULL AS is_cancelled
              FROM event_slots
              WHERE event_id = $1 ORDER BY id FOR UPDATE",
         )
         .bind(event_id.0)
+        .try_map(|row: sqlx::postgres::PgRow| {
+            Ok((
+                EventSlotId(row.try_get("id")?),
+                row.try_get("is_cancelled")?,
+            ))
+        })
         .fetch_all(&mut *self.0)
-        .await?
-        .into_iter()
-        .map(EventSlot::try_from)
-        .collect()
+        .await
     }
 
     pub async fn insert_event_slot(&mut self, slot: &EventSlot) -> Result<(), sqlx::Error> {
