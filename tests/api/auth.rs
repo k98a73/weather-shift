@@ -10,7 +10,9 @@ use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use sqlx::{ConnectOptions, Connection};
 use weather_shift::{Authenticate, AuthenticatedUser, Organizer, Participant};
 
-use crate::support::{self, JWT_SECRET, TestApp, assert_problem, drop_database, jwt_secret};
+use crate::support::{
+    self, SHORTEST_JWT_SECRET, TestApp, assert_problem, drop_database, jwt_secret,
+};
 
 const REGISTER: &str = "/api/v1/auth/register";
 const LOGIN: &str = "/api/v1/auth/login";
@@ -29,7 +31,6 @@ async fn assert_invalid_request(response: Response) {
     assert_problem(response, 400, "Bad Request", "invalid_request").await;
 }
 
-/// 登録してログインし、利用者 ID とアクセストークンを返す。
 async fn sign_up(app: &TestApp, role: &str) -> (String, String) {
     let email = format!("{role}@example.com");
     let registered = app.post(REGISTER, &user(&email, role)).await;
@@ -134,7 +135,10 @@ async fn invalid_input_is_rejected(_: PgPoolOptions, database: PgConnectOptions)
         ("name", "あ".repeat(101)),
         ("name", "a\0b".to_owned()),
         ("email", "taro".to_owned()),
-        ("email", format!("taro@{}.example", "a.".repeat(125))),
+        (
+            "email",
+            format!("{}@{}.example", "a".repeat(64), ["b"; 92].join(".")),
+        ),
         ("role", "admin".to_owned()),
     ] {
         let response = app.post(REGISTER, &with(valid.clone(), key, &value)).await;
@@ -191,7 +195,7 @@ async fn login_returns_a_one_hour_hs256_token(_: PgPoolOptions, database: PgConn
     assert_eq!(body, json!({"token_type": "Bearer", "expires_in": 3600}));
     let mut claims = jsonwebtoken::decode::<Value>(
         token.as_str().unwrap(),
-        &DecodingKey::from_secret(JWT_SECRET.as_bytes()).unwrap(),
+        &DecodingKey::from_secret(SHORTEST_JWT_SECRET.as_bytes()).unwrap(),
         &Validation::new(Algorithm::HS256),
     )
     .unwrap()
@@ -211,13 +215,24 @@ async fn login_does_not_reveal_whether_the_email_is_registered(
         .await;
 
     let wrong_password = PASSWORD.to_uppercase();
-    for credentials in [
-        json!({"email": "taro@example.com", "password": wrong_password}),
-        json!({"email": "hanako@example.com", "password": PASSWORD}),
-    ] {
-        let response = app.post(LOGIN, &credentials).await;
-        assert_problem(response, 401, "Unauthorized", "invalid_credentials").await;
-    }
+    let wrong = app
+        .post(
+            LOGIN,
+            &json!({"email": "taro@example.com", "password": wrong_password}),
+        )
+        .await;
+    let unknown = app
+        .post(
+            LOGIN,
+            &json!({"email": "hanako@example.com", "password": PASSWORD}),
+        )
+        .await;
+
+    assert_eq!(wrong.status(), 401);
+    assert_eq!(unknown.status(), 401);
+    let wrong = support::json(wrong).await;
+    assert_eq!(wrong["code"], "invalid_credentials");
+    assert_eq!(support::json(unknown).await, wrong);
 }
 
 #[sqlx::test(migrations = false)]
@@ -231,7 +246,6 @@ async fn returns_503_when_the_database_goes_away(_: PgPoolOptions, database: PgC
     }
 }
 
-/// 認証が必要なエンドポイントはまだないため、テストだけで使うルートで確かめる。
 async fn start_with_protected_routes(database: &PgConnectOptions) -> TestApp {
     let routes = Router::new()
         .route(
@@ -290,21 +304,29 @@ async fn invalid_tokens_are_unauthorized(_: PgPoolOptions, database: PgConnectOp
     let claims = |role: &str, exp: u64| json!({"sub": "01946b1e-7c00-7000-8000-000000000001", "role": role, "exp": exp});
     let valid = token(
         Algorithm::HS256,
-        JWT_SECRET,
+        SHORTEST_JWT_SECRET,
         &claims("participant", now + 60),
     );
     let response = get_as(&app, "/test/user", &format!("bearer {valid}")).await;
     assert_eq!(response.status(), 200);
 
-    let organizer = token(Algorithm::HS256, JWT_SECRET, &claims("organizer", now + 60));
+    let organizer = token(
+        Algorithm::HS256,
+        SHORTEST_JWT_SECRET,
+        &claims("organizer", now + 60),
+    );
     let (_, signature) = valid.rsplit_once('.').unwrap();
     let (signed, _) = organizer.rsplit_once('.').unwrap();
     let (_, payload) = signed.split_once('.').unwrap();
-    let other_secret = JWT_SECRET.to_uppercase();
+    let other_secret = SHORTEST_JWT_SECRET.to_uppercase();
     let invalid = [
         (
             "expired",
-            token(Algorithm::HS256, JWT_SECRET, &claims("organizer", now)),
+            token(
+                Algorithm::HS256,
+                SHORTEST_JWT_SECRET,
+                &claims("organizer", now),
+            ),
         ),
         ("tampered", format!("{signed}.{signature}")),
         (
@@ -317,15 +339,18 @@ async fn invalid_tokens_are_unauthorized(_: PgPoolOptions, database: PgConnectOp
         ),
         (
             "other algorithm",
-            token(Algorithm::HS512, JWT_SECRET, &claims("organizer", now + 60)),
+            token(
+                Algorithm::HS512,
+                SHORTEST_JWT_SECRET,
+                &claims("organizer", now + 60),
+            ),
         ),
-        // {"alg":"none"}
         ("unsigned", format!("eyJhbGciOiJub25lIn0.{payload}.")),
         (
             "without exp",
             token(
                 Algorithm::HS256,
-                JWT_SECRET,
+                SHORTEST_JWT_SECRET,
                 &json!({"sub": "01946b1e-7c00-7000-8000-000000000001", "role": "organizer"}),
             ),
         ),
