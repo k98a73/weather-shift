@@ -6,7 +6,7 @@ use sqlx::{ConnectOptions, Connection};
 use tokio::process::Command;
 use weather_shift::app;
 
-use crate::support::{JWT_SECRET, TestApp, jwt_secret};
+use crate::support::{SHORTEST_JWT_SECRET, TestApp, jwt_secret};
 
 async fn run_until_exit(command: &mut Command) -> Output {
     let output = command.kill_on_drop(true).output();
@@ -20,7 +20,7 @@ fn binary() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_weather-shift"));
     command
         .env("BIND_ADDRESS", "127.0.0.1:0")
-        .env("JWT_SECRET", JWT_SECRET);
+        .env("JWT_SECRET", SHORTEST_JWT_SECRET);
     command
 }
 
@@ -44,7 +44,7 @@ async fn exits_with_failure_when_the_jwt_secret_is_missing_or_short() {
     let mut missing = binary();
     missing.env_remove("JWT_SECRET");
     let mut short = binary();
-    short.env("JWT_SECRET", &JWT_SECRET[1..]);
+    short.env("JWT_SECRET", &SHORTEST_JWT_SECRET[1..]);
 
     for command in [&mut missing, &mut short] {
         let output =
@@ -53,7 +53,7 @@ async fn exits_with_failure_when_the_jwt_secret_is_missing_or_short() {
         assert!(!output.status.success());
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains("JWT_SECRET"));
-        assert!(!stderr.contains(&JWT_SECRET[1..]));
+        assert!(!stderr.contains(&SHORTEST_JWT_SECRET[1..]));
     }
 }
 

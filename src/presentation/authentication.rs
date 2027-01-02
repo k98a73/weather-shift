@@ -1,5 +1,3 @@
-//! 認証が必要なハンドラーの引数にする。引数の型が、必要なロールを表す。
-
 use std::future::ready;
 
 use axum::extract::{FromRef, FromRequestParts};

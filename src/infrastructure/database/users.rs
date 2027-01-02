@@ -11,8 +11,7 @@ pub struct Account {
 }
 
 impl MigratedDatabase {
-    /// 同じメールが登録済みなら、何も変えずに `false` を返す。
-    pub async fn insert_user(
+    pub async fn insert_user_unless_email_taken(
         &self,
         user: &User,
         password_hash: &PasswordHash,

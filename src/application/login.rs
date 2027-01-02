@@ -22,7 +22,6 @@ impl Login {
         Self { database, tokens }
     }
 
-    /// アクセストークンを返す。
     pub async fn run(&self, email: &Email, password: Password) -> Result<String, LoginError> {
         let account = self
             .database

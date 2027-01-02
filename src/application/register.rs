@@ -36,7 +36,7 @@ impl Register {
         let password_hash = password::hash(password).await;
         let inserted = self
             .database
-            .insert_user(&user, &password_hash)
+            .insert_user_unless_email_taken(&user, &password_hash)
             .await
             .map_err(|error| RegisterError::Database(error.into()))?;
         if inserted {

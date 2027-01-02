@@ -20,7 +20,6 @@ pub struct User {
     pub role: Role,
 }
 
-/// 検証ルールに反した値。中身は API の利用者に返す説明。
 #[derive(Debug)]
 pub struct InvalidValue(pub &'static str);
 
@@ -43,7 +42,6 @@ impl Name {
     }
 }
 
-/// 小文字に揃えたメールアドレス。
 pub struct Email(String);
 
 impl Email {
@@ -62,7 +60,6 @@ impl Email {
     }
 }
 
-/// 平文のパスワード。ログに出せないように `Debug` を実装しない。
 pub struct Password(String);
 
 impl Password {

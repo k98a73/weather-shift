@@ -7,7 +7,6 @@ pub struct HealthCheck {
 
 pub struct DatabaseUnavailable;
 
-/// 原因は応答に含めず、ここでログに残す。
 impl From<sqlx::Error> for DatabaseUnavailable {
     fn from(error: sqlx::Error) -> Self {
         tracing::error!(%error, "database is unavailable");

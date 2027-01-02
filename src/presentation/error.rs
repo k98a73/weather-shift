@@ -106,7 +106,6 @@ impl From<DatabaseUnavailable> for ApiError {
     }
 }
 
-/// 仕様にない 413、415、422 は使わず、本文の誤りはすべて 400 にする。
 impl From<JsonRejection> for ApiError {
     fn from(_: JsonRejection) -> Self {
         Self::InvalidRequest("本文を JSON として読み取れないか、項目に過不足があります。")

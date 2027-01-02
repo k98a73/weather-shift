@@ -12,11 +12,10 @@ use tokio::task::JoinSet;
 use weather_shift::app;
 use weather_shift::config::JwtSecret;
 
-/// 受け付ける最短の32バイト。
-pub const JWT_SECRET: &str = "test-only-jwt-secret-of-32-bytes";
+pub const SHORTEST_JWT_SECRET: &str = "test-only-jwt-secret-of-32-bytes";
 
 pub fn jwt_secret() -> JwtSecret {
-    JwtSecret::parse(JWT_SECRET.to_owned()).unwrap()
+    JwtSecret::parse(SHORTEST_JWT_SECRET.to_owned()).unwrap()
 }
 
 pub struct TestApp {
@@ -29,7 +28,6 @@ impl TestApp {
         Self::start_with(database, Router::new()).await
     }
 
-    /// アプリに、テストだけで使うルートを加えて起動する。
     pub async fn start_with(database: &PgConnectOptions, test_routes: Router) -> Self {
         let router = app::build(database.to_url_lossy().as_str(), &jwt_secret())
             .await
