@@ -30,15 +30,12 @@ impl EventSlots {
         cursor: Option<EventSlotPosition>,
         limit: u8,
     ) -> Result<EventSlotPage, EventError> {
-        self.database
-            .find_event(event_id)
-            .await?
-            .ok_or(EventError::NotFound)?;
         let after = cursor.unwrap_or(EventSlotPosition::BEFORE_ALL);
         let mut items = self
             .database
             .list_event_slots_after(event_id, after, i64::from(limit) + 1)
-            .await?;
+            .await?
+            .ok_or(EventError::NotFound)?;
         let mut next_cursor = None;
         if items.len() > usize::from(limit) {
             items.truncate(limit.into());

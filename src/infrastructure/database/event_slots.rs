@@ -1,4 +1,4 @@
-use sqlx::FromRow;
+use sqlx::{FromRow, Row};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -53,21 +53,31 @@ impl MigratedDatabase {
         event_id: EventId,
         after: EventSlotPosition,
         limit: i64,
-    ) -> Result<Vec<EventSlot>, sqlx::Error> {
-        sqlx::query_as::<_, EventSlotRow>(
-            "SELECT id, event_id, starts_at, ends_at, capacity, reserved_count, cancelled_at
-             FROM event_slots
-             WHERE event_id = $1 AND (starts_at, id) > ($2, $3) ORDER BY starts_at, id LIMIT $4",
+    ) -> Result<Option<Vec<EventSlot>>, sqlx::Error> {
+        let rows = sqlx::query(
+            "SELECT s.id, s.event_id, s.starts_at, s.ends_at, s.capacity, s.reserved_count,
+                    s.cancelled_at
+             FROM events e
+             LEFT JOIN event_slots s ON s.event_id = e.id AND (s.starts_at, s.id) > ($2, $3)
+             WHERE e.id = $1
+             ORDER BY s.starts_at, s.id LIMIT $4",
         )
         .bind(event_id.0)
         .bind(after.starts_at)
         .bind(after.id.0)
         .bind(limit)
         .fetch_all(&self.0)
-        .await?
-        .into_iter()
-        .map(EventSlot::try_from)
-        .collect()
+        .await?;
+        let Some(first) = rows.first() else {
+            return Ok(None);
+        };
+        if first.try_get::<Option<Uuid>, _>("id")?.is_none() {
+            return Ok(Some(Vec::new()));
+        }
+        rows.iter()
+            .map(|row| EventSlotRow::from_row(row)?.try_into())
+            .collect::<Result<_, _>>()
+            .map(Some)
     }
 }
 

@@ -341,6 +341,43 @@ fn ids(page: &Value) -> Vec<String> {
 }
 
 #[sqlx::test(migrations = false)]
+async fn listing_slots_during_event_deletion_returns_a_consistent_page(
+    _: PgPoolOptions,
+    database: PgConnectOptions,
+) {
+    let app = TestApp::start(&database).await;
+    let (_, token) = organizer(&app).await;
+    let event = create(&app, &token, &minimal()).await;
+    let created = add(&app, &token, &event, &slot()).await;
+    let path = slots_of(&event);
+    let mut observer = database.connect().await.unwrap();
+    let mut connection = database.connect().await.unwrap();
+    let mut deletion = connection.begin().await.unwrap();
+    execute(
+        &mut deletion,
+        "LOCK TABLE event_slots IN ACCESS EXCLUSIVE MODE",
+    )
+    .await;
+    execute(&mut deletion, "DELETE FROM event_slots").await;
+    execute(&mut deletion, "DELETE FROM events").await;
+
+    let (response, ()) = tokio::join!(app.get(&path), async {
+        wait_for_a_blocked_query(&mut observer).await;
+        deletion.commit().await.unwrap();
+    });
+    match response.status().as_u16() {
+        200 => assert_eq!(
+            support::json(response).await,
+            json!({"items": [created], "next_cursor": null})
+        ),
+        _ => assert_not_found(response).await,
+    }
+    assert_not_found(app.get(&path).await).await;
+    observer.close().await.unwrap();
+    connection.close().await.unwrap();
+}
+
+#[sqlx::test(migrations = false)]
 async fn slots_are_paged_by_start_time(_: PgPoolOptions, database: PgConnectOptions) {
     let app = TestApp::start(&database).await;
     let (_, token) = organizer(&app).await;
