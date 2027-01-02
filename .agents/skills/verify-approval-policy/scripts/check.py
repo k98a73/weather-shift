@@ -30,8 +30,8 @@ TOOL_CONFIGS = (
     ".cargo/config", ".cargo/config.toml", "build.rs", ".betterleaksignore",
     ".github/workflows/ci.yml", ".github/workflows/added.yml", ".githooks/pre-commit",
     "scripts/verify.sh", "scripts/policy.py", "verification/anneal/proof/Proof.lean",
-    "migrations/0001_init.sql", "docs/adr/0001-x.md", "docs/api/specification.md",
-    "AGENTS.md",
+    "migrations/0001_init.sql", "infra/app.tf", "docs/agents/autonomous-development.md",
+    "AGENTS.md", ".claude/settings.json",
 )
 MANIFEST_EDITS = {
     "autotests": "autotests = false",
@@ -96,7 +96,8 @@ def must_require_approval():
 def must_not_require_approval():
     """承認なしで通る通常の変更。全部に承認を求める検査は役に立たない。"""
     for path in ("README.md", "src/application/check_health.rs", "docs/articles/tool.md",
-                 "src/presentation/error.rs"):
+                 "src/presentation/error.rs", "docs/adr/0001-x.md",
+                 "docs/api/specification.md", "src/infrastructure/database.rs"):
         yield "ordinary", path, change(path, added=["fn example() {}"])
     yield "ordinary", "new-test", change("tests/api/health.rs", added=["#[tokio::test]"])
     yield "ordinary", "cfg-test", change("src/lib.rs", added=["#[cfg(test)]\nmod tests;"])

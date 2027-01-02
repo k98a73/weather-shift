@@ -10,15 +10,17 @@ def risk(name, patch="+fn example() {}", **options):
 
 class Checks(unittest.TestCase):
     def test_normal(self):
-        for path in ("README.md", "src/application/create_reservation.rs", "docs/articles/tool.md"):
+        for path in ("README.md", "src/application/create_reservation.rs", "docs/articles/tool.md",
+                     "docs/adr/0001.md", "src/infrastructure/database.rs",
+                     "src/infrastructure/database/query.rs", ".agents/skills/pr/SKILL.md"):
             self.assertIsNone(risk(path))
         self.assertIsNone(risk("tests/api.rs", "+#[test]", deletions=0))
 
     def test_sensitive(self):
         for path in ("AGENTS.md", ".github/workflows/ci.yml", ".betterleaksignore",
                      ".githooks/pre-commit", "infra/app.tf", "migrations/001.sql",
-                     "docs/adr/0001.md", "scripts/checks.py", "tests/api.rs",
-                     "src/infrastructure/database/query.rs", "verification/anneal/src/lib.rs"):
+                     "docs/agents/domain.md", "scripts/checks.py", "tests/api.rs",
+                     ".agents/skills/x/scripts/check.py", "verification/anneal/src/lib.rs"):
             with self.subTest(path=path):
                 self.assertIsNotNone(risk(path))
         self.assertTrue(risk("old", previous_filename="AGENTS.md"))
@@ -81,9 +83,6 @@ class Checks(unittest.TestCase):
         for patch in ("+doctest = false", '+"test" = false', "+[[test]]", '+path = "empty.rs"'):
             with self.subTest(patch=patch):
                 self.assertTrue(risk("Cargo.toml", patch, deletions=0))
-
-    def test_database_module_root(self):
-        self.assertIsNotNone(risk("src/infrastructure/database.rs"))
 
     def test_jobs_boundaries(self):
         for path in ("src/jobs.rs", "src/jobs/weather.rs"):

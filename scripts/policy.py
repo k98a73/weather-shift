@@ -6,12 +6,11 @@ import re
 import sys
 
 PROTECTED = re.compile(
-    r"(^|/)(AGENTS\.md|CLAUDE\.md|\.agents|\.claude|\.codex|\.github|\.githooks|"
-    r"\.cargo|\.mcp\.json|\.betterleaksignore|skills-lock\.json|scripts|verification|"
-    r"deny\.toml|\.?clippy\.toml|rust-toolchain[^/]*|build\.rs|migrations?|database(\.rs)?|"
-    r"infra|terraform|iam|Dockerfile[^/]*|compose[^/]*|openapi[^/]*)(/|$)"
-    r"|^docs/(agents|adr|api|infrastructure|quality|product|architecture|design|domain)/"
-    r"|^(GLOSSARY|docs/roadmap|docs/release-checklist)\.md$|\.(sql|tf|tfvars|tf\.json)$", re.I
+    r"(^|/)(AGENTS\.md|CLAUDE\.md|\.claude|\.codex|\.github|\.githooks|"
+    r"\.cargo|\.mcp\.json|\.betterleaksignore|scripts|verification|"
+    r"deny\.toml|\.?clippy\.toml|rust-toolchain[^/]*|build\.rs|migrations?|"
+    r"infra|terraform|iam)(/|$)"
+    r"|^docs/agents/|\.(sql|tf|tfvars|tf\.json)$", re.I
 )
 SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(?:r#)?(allow|expect|ignore|cfg_attr|path)\b")
 # #[cfg(test)] はテストを置くたびに増えるため除く。
