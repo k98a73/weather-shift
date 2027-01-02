@@ -10,13 +10,7 @@ use crate::application::login::{Login, TOKEN_LIFETIME_SECONDS};
 use crate::application::register::Register;
 use crate::domain::user::{Email, Name, Password, Role};
 use crate::presentation::error::{ApiError, Problem};
-
-// Serde は構造体を配列からも復元するため、flatten でトップレベルをオブジェクトに限定する。
-#[derive(Deserialize)]
-pub struct Object<T> {
-    #[serde(flatten)]
-    fields: T,
-}
+use crate::presentation::handlers::Object;
 
 #[derive(Deserialize, ToSchema)]
 pub struct RegisterRequest {
