@@ -48,7 +48,6 @@ impl EventDetails {
     }
 }
 
-/// 部分更新の1項目。`null` は項目の省略ではなく値の指定なので、`T` が `Option` のときだけ受け付ける。
 #[derive(Default)]
 pub enum Change<T> {
     #[default]

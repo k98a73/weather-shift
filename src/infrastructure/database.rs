@@ -33,7 +33,6 @@ impl MigratedDatabase {
     }
 }
 
-/// `commit` せずに破棄すると、すべての変更を取り消す。
 pub struct Transaction(sqlx::Transaction<'static, Postgres>);
 
 impl Transaction {
