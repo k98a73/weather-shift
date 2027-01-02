@@ -3,6 +3,7 @@ use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
+use utoipa::openapi::schema::{ObjectBuilder, Type};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
@@ -76,10 +77,22 @@ pub struct EventListResponse {
     next_cursor: Option<Uuid>,
 }
 
+fn event_name_schema() -> ObjectBuilder {
+    // ECMAScript の \s と str::trim の空白は異なるため、Unicode White_Space を明示する。
+    let space = r"\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000";
+    ObjectBuilder::new()
+        .schema_type(Type::String)
+        .description(Some("前後の空白を除いて1〜100文字。NUL は使用不可"))
+        .min_length(Some(1))
+        .pattern(Some(format!(
+            r"^[{space}]*[^{space}\u0000][^\u0000]{{0,99}}[{space}]*$"
+        )))
+        .examples(["週末キャンプ"])
+}
+
 #[derive(Deserialize, ToSchema)]
 pub struct CreateEventRequest {
-    /// 前後の空白を除いて1〜100文字
-    #[schema(min_length = 1, max_length = 100, example = "週末キャンプ")]
+    #[schema(schema_with = event_name_schema)]
     name: String,
     #[serde(default)]
     #[schema(default = "", max_length = 2000, example = "焚き火を囲む1泊2日")]
@@ -124,9 +137,8 @@ impl TryFrom<CreateEventRequest> for EventDetails {
 /// `max_wind_speed_mps` は `null` で値を消せる。ほかの項目の `null` は400
 #[derive(Deserialize, ToSchema)]
 pub struct UpdateEventRequest {
-    /// 前後の空白を除いて1〜100文字
     #[serde(default)]
-    #[schema(value_type = String, min_length = 1, max_length = 100, example = "週末キャンプ")]
+    #[schema(schema_with = event_name_schema)]
     name: Change<String>,
     #[serde(default)]
     #[schema(value_type = String, max_length = 2000, example = "焚き火を囲む1泊2日")]

@@ -257,6 +257,7 @@ async fn values_outside_the_rules_are_rejected(_: PgPoolOptions, database: PgCon
     for (field, value) in [
         ("name", json!(" \u{3000}")),
         ("name", json!("あ".repeat(101))),
+        ("name", json!(format!(" {}　", "あ".repeat(101)))),
         ("name", json!("a\0b")),
         ("name", json!(null)),
         ("name", json!(1)),
@@ -295,6 +296,21 @@ async fn values_outside_the_rules_are_rejected(_: PgPoolOptions, database: PgCon
         read(&app, EVENTS).await,
         json!({"items": [event], "next_cursor": null})
     );
+}
+
+#[sqlx::test(migrations = false)]
+async fn event_names_are_trimmed_before_counting(_: PgPoolOptions, database: PgConnectOptions) {
+    let app = TestApp::start(&database).await;
+    let (_, token) = organizer(&app).await;
+    let event = create(&app, &token, &minimal()).await;
+    for name in ["祭".to_owned(), "🏕".repeat(100)] {
+        let padded = json!(format!(" \t{name}　"));
+        let created = create(&app, &token, &with(minimal(), "name", &padded)).await;
+        assert_eq!(created["name"], name);
+        let updated = patch(&app, &path_of(&event), &token, &json!({"name": padded})).await;
+        assert_eq!(updated.status(), 200);
+        assert_eq!(support::json(updated).await["name"], name);
+    }
 }
 
 #[sqlx::test(migrations = false)]

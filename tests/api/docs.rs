@@ -129,11 +129,24 @@ async fn openapi_documents_events(_: PgPoolOptions, database: PgConnectOptions) 
     assert!(update["description"].as_str().unwrap().contains("null"));
     for request in [create, update] {
         let properties = &request["properties"];
+        let name = &properties["name"];
+        assert!(name.get("maxLength").is_none());
+        let pattern = regex::Regex::new(name["pattern"].as_str().unwrap()).unwrap();
+        for (input, valid) in [
+            ("", false),
+            (" \t\u{3000}", false),
+            ("\u{85}", false),
+            ("\u{feff}", true),
+            (" \u{85}祭\n", true),
+            (&format!(" {}　", "🏕".repeat(100)), true),
+            (&format!(" {}　", "あ".repeat(101)), false),
+            (&format!("{} {}", "あ".repeat(50), "い".repeat(50)), false),
+            ("a\0b", false),
+        ] {
+            assert_eq!(pattern.is_match(input), valid, "{input:?}");
+        }
         for (field, rules) in [
-            (
-                "name",
-                json!({"type": "string", "minLength": 1, "maxLength": 100}),
-            ),
+            ("name", json!({"type": "string", "minLength": 1})),
             ("description", json!({"type": "string", "maxLength": 2000})),
             (
                 "location_name",
