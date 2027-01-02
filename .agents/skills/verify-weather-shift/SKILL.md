@@ -20,8 +20,10 @@ Docker は要らない。`compose.yaml` と `Dockerfile` の経路はこのス�
 ## Launch
 
 ```bash
-$V launch
+DEMO_MODE=false $V launch
 ```
+
+通常の動作確認では、シェルの設定にかかわらず新規登録できるように `DEMO_MODE=false` を指定する。公開デモの登録制限は[登録とログイン](features/auth.md)の手順で確認する。
 
 ビルドし、使い捨ての PostgreSQL クラスタ（空のデータディレクトリ、空きポート）を作り、アプリを空きポートで起動する。マイグレーションはアプリが起動時に実行する。成功すると次の 3 行を出す。以降のコマンドには `run` の値を渡す。
 
@@ -57,6 +59,8 @@ $V req <run> <name> <METHOD> <path> [json]
 ```
 
 実際の HTTP リクエストを送り、リクエスト行と JSON の本文、応答のステータス、ヘッダー、本文を `evidence/<name>.http` に保存して表示する。`<name>` は機能 ID を付けて、`health-up` のようにする。
+
+認証が必要な操作では、環境変数 `WEATHER_SHIFT_TOKEN` にログインで得た `access_token` を入れて呼ぶ。証拠では `Authorization` ヘッダーのトークンを伏せる。リクエストと応答の本文には入力したパスワードやログインで得たトークンが残るため、架空のデータを使い、共有前に該当箇所を伏せる。
 
 | コマンド | 用途 |
 | --- | --- |

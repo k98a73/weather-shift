@@ -10,6 +10,7 @@ usage() {
 usage: verify-app.sh launch
        verify-app.sh <command> <run-id> [args]
 commands: doctor | url | req <name> <METHOD> <path> [json] | db-stop | db-start | app-stop | cleanup
+req sends "Authorization: Bearer $WEATHER_SHIFT_TOKEN" when WEATHER_SHIFT_TOKEN is set
 EOF
     exit 2
 }
@@ -141,8 +142,10 @@ request() {
     local flags=(-sS -i --max-time 10 -X "$method")
     [ "$method" = HEAD ] && flags=(-sS --max-time 10 --head)
     [ $# -eq 4 ] && flags+=(-H 'content-type: application/json' --data-raw "$4")
+    [ -n "${WEATHER_SHIFT_TOKEN:-}" ] && flags+=(-H "authorization: Bearer $WEATHER_SHIFT_TOKEN")
     {
         echo "$method $url${4:+ $4}"
+        [ -z "${WEATHER_SHIFT_TOKEN:-}" ] || echo "authorization: Bearer <redacted>"
         echo
         curl "${flags[@]}" "$url"
         echo

@@ -2316,6 +2316,7 @@ dependencies = [
  "argon2",
  "axum",
  "jsonwebtoken",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",

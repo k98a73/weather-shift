@@ -5,6 +5,7 @@ API の利用者が主催者か参加者として登録し、ログインして1
 ## Sub-features
 
 - `auth-register`: 201 と利用者。メールは小文字に揃う。パスワードは Argon2id でハッシュ化して保存する。
+- `auth-demo-register`: 公開デモでは新規登録が 403 と `code: demo_restricted`。
 - `auth-email-taken`: 大文字と小文字だけが違うメールも、登録済みなら 409 と `code: email_taken`。
 - `auth-invalid`: 検証ルールに反する値と、読み取れない本文は 400 と `code: invalid_request`。
 - `auth-login`: 200 と `access_token`、`token_type: Bearer`、`expires_in: 3600`。
@@ -30,7 +31,16 @@ Preconditions: `$V doctor <run>` が `ok:`。本文には架空のデータだ�
 - **DB 障害。** `$V db-stop <run>` の後に `auth-db-down` としてログイン → `503`、`code` が `unavailable`。`$V db-start <run>` の後に `auth-db-recover` としてログイン → `200`。
 - **ログ。** `grep -cE 'correct horse|argon2id|eyJ' evidence/app.log` → `0`。
 
+## 公開デモの登録制限
+
+通常の確認を終えてから、ローカルで次の手順を実行する。
+
+1. `DEMO_MODE=true $V launch` で起動し、新しい run ID で `$V doctor <run>` が `ok:` を返すことを確認する。
+2. 上の「登録」と同じ本文を `auth-demo-register` として送る → `403`、`code` が `demo_restricted`。
+3. 同じメールとパスワードで `auth-demo-login` としてログインする → 新規登録されていないため `401`、`code` が `invalid_credentials`。
+4. `$V cleanup <run>` でデモ用の run を終了する。
+
 ## Gotchas
 
-- 認証が必要なエンドポイントはまだないため、`unauthorized` と `forbidden` はこの手順では確認できない。`tests/api/auth.rs` がテスト用のルートで確かめている。
+- `unauthorized` と `forbidden` は、認証が必要な[イベント](events.md)の手順で確認する。
 - 署名鍵は `launch` のたびに作り直すので、別の run のトークンは使えない。

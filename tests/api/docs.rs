@@ -64,3 +64,121 @@ async fn openapi_documents_authentication(_: PgPoolOptions, database: PgConnectO
         assert_eq!(request["properties"]["password"]["maxLength"], 128);
     }
 }
+
+#[sqlx::test(migrations = false)]
+async fn openapi_documents_events(_: PgPoolOptions, database: PgConnectOptions) {
+    let app = TestApp::start(&database).await;
+
+    let document = support::json(app.get("/api-docs/openapi.json").await).await;
+
+    let bearer = &document["components"]["securitySchemes"]["bearer"];
+    assert_eq!(bearer["type"], "http");
+    assert_eq!(bearer["scheme"], "bearer");
+    let (list, one) = ("/api/v1/events", "/api/v1/events/{id}");
+    for (path, method, success, errors, protected) in [
+        (list, "get", "200", &["400", "503"][..], false),
+        (list, "post", "201", &["400", "401", "403", "503"], true),
+        (one, "get", "200", &["400", "404", "503"], false),
+        (
+            one,
+            "patch",
+            "200",
+            &["400", "401", "403", "404", "503"],
+            true,
+        ),
+        (
+            one,
+            "delete",
+            "204",
+            &["400", "401", "403", "404", "503"],
+            true,
+        ),
+    ] {
+        let operation = &document["paths"][path][method];
+        assert!(
+            operation["responses"][success].is_object(),
+            "{method} {path}"
+        );
+        for status in errors {
+            assert_eq!(
+                operation["responses"][status]["content"]["application/problem+json"]["schema"]["$ref"],
+                "#/components/schemas/Problem",
+                "{method} {path} {status}"
+            );
+        }
+        let security = if protected {
+            json!([{"bearer": []}])
+        } else {
+            json!(null)
+        };
+        assert_eq!(operation["security"], security, "{method} {path}");
+    }
+    let limit = &document["paths"][list]["get"]["parameters"][0];
+    assert_eq!(limit["name"], "limit");
+    assert_eq!(limit["schema"]["minimum"], 1);
+    assert_eq!(limit["schema"]["maximum"], 100);
+    assert_eq!(limit["schema"]["default"], 20);
+
+    let schemas = &document["components"]["schemas"];
+    let (create, update) = (
+        &schemas["CreateEventRequest"],
+        &schemas["UpdateEventRequest"],
+    );
+    assert_eq!(create["required"], json!(["name", "latitude", "longitude"]));
+    assert_eq!(update["required"], json!(null));
+    assert!(update["description"].as_str().unwrap().contains("null"));
+    for request in [create, update] {
+        let properties = &request["properties"];
+        for field in ["description", "location_name"] {
+            let pattern =
+                regex::Regex::new(properties[field]["pattern"].as_str().unwrap()).unwrap();
+            assert!(pattern.is_match(""));
+            assert!(pattern.is_match("湖畔\nキャンプ場"));
+            assert!(!pattern.is_match("湖畔\0キャンプ場"));
+        }
+        let name = &properties["name"];
+        assert!(name.get("maxLength").is_none());
+        let pattern = regex::Regex::new(name["pattern"].as_str().unwrap()).unwrap();
+        for (input, valid) in [
+            ("", false),
+            (" \t\u{3000}", false),
+            ("\u{85}", false),
+            ("\u{feff}", true),
+            (" \u{85}祭\n", true),
+            (&format!(" {}　", "🏕".repeat(100)), true),
+            (&format!(" {}　", "あ".repeat(101)), false),
+            (&format!("{} {}", "あ".repeat(50), "い".repeat(50)), false),
+            ("a\0b", false),
+        ] {
+            assert_eq!(pattern.is_match(input), valid, "{input:?}");
+        }
+        for (field, rules) in [
+            ("name", json!({"type": "string", "minLength": 1})),
+            ("description", json!({"type": "string", "maxLength": 2000})),
+            (
+                "location_name",
+                json!({"type": ["string", "null"], "maxLength": 200}),
+            ),
+            (
+                "latitude",
+                json!({"type": "number", "minimum": -90, "maximum": 90}),
+            ),
+            (
+                "longitude",
+                json!({"type": "number", "minimum": -180, "maximum": 180}),
+            ),
+            (
+                "max_precipitation_probability",
+                json!({"type": ["integer", "null"], "minimum": 0, "maximum": 100}),
+            ),
+            (
+                "max_wind_speed_mps",
+                json!({"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 100}),
+            ),
+        ] {
+            for (rule, expected) in rules.as_object().unwrap() {
+                assert_eq!(&properties[field][rule], expected, "{field} {rule}");
+            }
+        }
+    }
+}

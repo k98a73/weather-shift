@@ -32,8 +32,11 @@ async fn assert_invalid_request(response: Response) {
 }
 
 async fn sign_up(app: &TestApp, role: &str) -> (String, String) {
-    let email = format!("{role}@example.com");
-    let registered = app.post(REGISTER, &user(&email, role)).await;
+    sign_up_as(app, &format!("{role}@example.com"), role).await
+}
+
+pub async fn sign_up_as(app: &TestApp, email: &str, role: &str) -> (String, String) {
+    let registered = app.post(REGISTER, &user(email, role)).await;
     assert_eq!(registered.status(), 201);
     let id = support::json(registered).await["id"]
         .as_str()

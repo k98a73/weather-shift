@@ -1,9 +1,11 @@
+pub mod audit_logs;
+mod events;
 mod users;
 
 use std::time::Duration;
 
-use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
+use sqlx::{PgPool, Postgres};
 
 const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -24,6 +26,18 @@ impl MigratedDatabase {
     /// 別にクエリを送ると、その応答待ちには `ACQUIRE_TIMEOUT` が効かない。
     pub async fn ping(&self) -> Result<(), sqlx::Error> {
         self.0.acquire().await.map(drop)
+    }
+
+    pub async fn begin(&self) -> Result<Transaction, sqlx::Error> {
+        self.0.begin().await.map(Transaction)
+    }
+}
+
+pub struct Transaction(sqlx::Transaction<'static, Postgres>);
+
+impl Transaction {
+    pub async fn commit(self) -> Result<(), sqlx::Error> {
+        self.0.commit().await
     }
 }
 
