@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod event_slots;
 pub mod events;
 pub mod health;
 

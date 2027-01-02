@@ -12,7 +12,7 @@ use crate::support::{self, TestApp, assert_problem, drop_database};
 const EVENTS: &str = "/api/v1/events";
 const MISSING: &str = "/api/v1/events/01946b1e-7c00-7000-8000-000000000001";
 
-fn minimal() -> Value {
+pub fn minimal() -> Value {
     json!({"name": "週末キャンプ", "latitude": 35.5, "longitude": 138.75})
 }
 
@@ -28,12 +28,12 @@ fn full() -> Value {
     })
 }
 
-fn with(mut body: Value, key: &str, value: &Value) -> Value {
+pub fn with(mut body: Value, key: &str, value: &Value) -> Value {
     body[key] = value.clone();
     body
 }
 
-async fn send(
+pub async fn send(
     app: &TestApp,
     method: Method,
     path: &str,
@@ -55,51 +55,51 @@ async fn post(app: &TestApp, token: &str, body: &Value) -> Response {
     send(app, Method::POST, EVENTS, token, Some(body)).await
 }
 
-async fn patch(app: &TestApp, path: &str, token: &str, body: &Value) -> Response {
+pub async fn patch(app: &TestApp, path: &str, token: &str, body: &Value) -> Response {
     send(app, Method::PATCH, path, token, Some(body)).await
 }
 
-async fn delete(app: &TestApp, path: &str, token: &str) -> Response {
+pub async fn delete(app: &TestApp, path: &str, token: &str) -> Response {
     send(app, Method::DELETE, path, token, None).await
 }
 
-async fn organizer(app: &TestApp) -> (String, String) {
+pub async fn organizer(app: &TestApp) -> (String, String) {
     sign_up_as(app, "organizer@example.com", "organizer").await
 }
 
-async fn create(app: &TestApp, token: &str, body: &Value) -> Value {
+pub async fn create(app: &TestApp, token: &str, body: &Value) -> Value {
     let response = post(app, token, body).await;
     assert_eq!(response.status(), 201);
     support::json(response).await
 }
 
-fn path_of(event: &Value) -> String {
+pub fn path_of(event: &Value) -> String {
     format!("{EVENTS}/{}", event["id"].as_str().unwrap())
 }
 
-async fn read(app: &TestApp, path: &str) -> Value {
+pub async fn read(app: &TestApp, path: &str) -> Value {
     let response = app.get(path).await;
     assert_eq!(response.status(), 200);
     support::json(response).await
 }
 
-async fn assert_invalid_request(response: Response) {
+pub async fn assert_invalid_request(response: Response) {
     assert_problem(response, 400, "Bad Request", "invalid_request").await;
 }
 
-async fn assert_forbidden(response: Response) {
+pub async fn assert_forbidden(response: Response) {
     assert_problem(response, 403, "Forbidden", "forbidden").await;
 }
 
-async fn assert_not_found(response: Response) {
+pub async fn assert_not_found(response: Response) {
     assert_problem(response, 404, "Not Found", "not_found").await;
 }
 
-async fn assert_unavailable(response: Response) {
+pub async fn assert_unavailable(response: Response) {
     assert_problem(response, 503, "Service Unavailable", "unavailable").await;
 }
 
-async fn operations(connection: &mut PgConnection) -> Vec<(String, String, String, String)> {
+pub async fn operations(connection: &mut PgConnection) -> Vec<(String, String, String, String)> {
     sqlx::query_as(
         "SELECT actor_id::text, action, target_type, target_id::text FROM audit_logs ORDER BY id",
     )
@@ -472,7 +472,7 @@ async fn nothing_changes_when_the_operation_cannot_be_recorded(
     );
 }
 
-async fn wait_for_a_blocked_query(connection: &mut PgConnection) {
+pub async fn wait_for_a_blocked_query(connection: &mut PgConnection) {
     for _ in 0..100 {
         let blocked: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT FROM pg_stat_activity

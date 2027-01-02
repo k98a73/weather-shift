@@ -2,6 +2,7 @@ use axum::Router;
 
 use crate::application::authenticate::Authenticate;
 use crate::application::check_health::HealthCheck;
+use crate::application::event_slots::EventSlots;
 use crate::application::events::Events;
 use crate::application::login::Login;
 use crate::application::register::Register;
@@ -27,6 +28,7 @@ pub async fn build(
         Register::new(database.clone()),
         Login::new(database.clone(), Jwt::new(jwt_secret)),
         Authenticate::new(jwt_secret),
-        Events::new(database),
+        Events::new(database.clone()),
+        EventSlots::new(database),
     ))
 }

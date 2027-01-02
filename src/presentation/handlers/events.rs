@@ -283,7 +283,7 @@ pub async fn update_event(
     Ok(Json(event.into()))
 }
 
-/// イベントを削除する
+/// イベントを開催枠ごと削除する
 #[utoipa::path(
     delete,
     path = "/api/v1/events/{id}",
@@ -294,6 +294,7 @@ pub async fn update_event(
         (status = 401, description = "未認証か期限切れ（`unauthorized`）", body = Problem, content_type = "application/problem+json"),
         (status = 403, description = "所有者でない（`forbidden`）", body = Problem, content_type = "application/problem+json"),
         (status = 404, description = "イベントがない（`not_found`）", body = Problem, content_type = "application/problem+json"),
+        (status = 409, description = "中止した開催枠がある（`slot_cancelled`）", body = Problem, content_type = "application/problem+json"),
         (status = 503, description = "DB に接続できない（`unavailable`）", body = Problem, content_type = "application/problem+json"),
     ),
     security(("bearer" = []))

@@ -63,7 +63,7 @@ impl<T> Change<T> {
         }
     }
 
-    fn or_keep(self, current: T) -> T {
+    pub fn or_keep(self, current: T) -> T {
         match self {
             Self::Keep => current,
             Self::Set(value) => value,

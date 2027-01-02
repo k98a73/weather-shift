@@ -2,6 +2,7 @@ use uuid::Uuid;
 
 use super::Transaction;
 use crate::domain::event::EventId;
+use crate::domain::event_slot::EventSlotId;
 use crate::domain::user::UserId;
 
 pub enum Action {
@@ -12,6 +13,7 @@ pub enum Action {
 
 pub enum Target {
     Event(EventId),
+    EventSlot(EventSlotId),
 }
 
 impl Transaction {
@@ -23,6 +25,7 @@ impl Transaction {
     ) -> Result<(), sqlx::Error> {
         let (target_type, target_id) = match target {
             Target::Event(EventId(id)) => ("event", id),
+            Target::EventSlot(EventSlotId(id)) => ("event_slot", id),
         };
         let action = match action {
             Action::Create => "create",

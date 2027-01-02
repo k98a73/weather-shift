@@ -11,11 +11,12 @@ use utoipa_swagger_ui::SwaggerUi;
 
 use crate::application::authenticate::Authenticate;
 use crate::application::check_health::HealthCheck;
+use crate::application::event_slots::EventSlots;
 use crate::application::events::Events;
 use crate::application::login::Login;
 use crate::application::register::Register;
 use error::ApiError;
-use handlers::{auth, events, health};
+use handlers::{auth, event_slots, events, health};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -28,6 +29,11 @@ use handlers::{auth, events, health};
         events::get_event,
         events::update_event,
         events::delete_event,
+        event_slots::list_event_slots,
+        event_slots::create_event_slot,
+        event_slots::get_event_slot,
+        event_slots::update_event_slot,
+        event_slots::delete_event_slot,
     ),
     modifiers(&BearerAuth)
 )]
@@ -52,6 +58,7 @@ impl Modify for BearerAuth {
 struct EventsState {
     authenticate: Authenticate,
     events: Events,
+    event_slots: EventSlots,
 }
 
 impl FromRef<EventsState> for Authenticate {
@@ -66,6 +73,12 @@ impl FromRef<EventsState> for Events {
     }
 }
 
+impl FromRef<EventsState> for EventSlots {
+    fn from_ref(state: &EventsState) -> Self {
+        state.event_slots.clone()
+    }
+}
+
 pub fn router(
     demo_mode: bool,
     health_check: HealthCheck,
@@ -73,6 +86,7 @@ pub fn router(
     login: Login,
     authenticate: Authenticate,
     events: Events,
+    event_slots: EventSlots,
 ) -> Router {
     let registration = if demo_mode {
         post(async || ApiError::DemoRestricted)
@@ -90,9 +104,20 @@ pub fn router(
                 .patch(events::update_event)
                 .delete(events::delete_event),
         )
+        .route(
+            "/api/v1/events/{id}/slots",
+            get(event_slots::list_event_slots).post(event_slots::create_event_slot),
+        )
+        .route(
+            "/api/v1/slots/{id}",
+            get(event_slots::get_event_slot)
+                .patch(event_slots::update_event_slot)
+                .delete(event_slots::delete_event_slot),
+        )
         .with_state(EventsState {
             authenticate,
             events,
+            event_slots,
         });
     Router::new()
         .route("/health", get(health::get_health).with_state(health_check))

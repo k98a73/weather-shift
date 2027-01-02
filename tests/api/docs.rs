@@ -1,4 +1,4 @@
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 
 use crate::support::{self, TestApp};
@@ -65,6 +65,34 @@ async fn openapi_documents_authentication(_: PgPoolOptions, database: PgConnectO
     }
 }
 
+fn assert_operation(
+    document: &Value,
+    path: &str,
+    method: &str,
+    success: &str,
+    errors: &[&str],
+    protected: bool,
+) {
+    let operation = &document["paths"][path][method];
+    assert!(
+        operation["responses"][success].is_object(),
+        "{method} {path}"
+    );
+    for status in errors {
+        assert_eq!(
+            operation["responses"][status]["content"]["application/problem+json"]["schema"]["$ref"],
+            "#/components/schemas/Problem",
+            "{method} {path} {status}"
+        );
+    }
+    let security = if protected {
+        json!([{"bearer": []}])
+    } else {
+        json!(null)
+    };
+    assert_eq!(operation["security"], security, "{method} {path}");
+}
+
 #[sqlx::test(migrations = false)]
 async fn openapi_documents_events(_: PgPoolOptions, database: PgConnectOptions) {
     let app = TestApp::start(&database).await;
@@ -90,28 +118,11 @@ async fn openapi_documents_events(_: PgPoolOptions, database: PgConnectOptions) 
             one,
             "delete",
             "204",
-            &["400", "401", "403", "404", "503"],
+            &["400", "401", "403", "404", "409", "503"],
             true,
         ),
     ] {
-        let operation = &document["paths"][path][method];
-        assert!(
-            operation["responses"][success].is_object(),
-            "{method} {path}"
-        );
-        for status in errors {
-            assert_eq!(
-                operation["responses"][status]["content"]["application/problem+json"]["schema"]["$ref"],
-                "#/components/schemas/Problem",
-                "{method} {path} {status}"
-            );
-        }
-        let security = if protected {
-            json!([{"bearer": []}])
-        } else {
-            json!(null)
-        };
-        assert_eq!(operation["security"], security, "{method} {path}");
+        assert_operation(&document, path, method, success, errors, protected);
     }
     let limit = &document["paths"][list]["get"]["parameters"][0];
     assert_eq!(limit["name"], "limit");
@@ -181,4 +192,75 @@ async fn openapi_documents_events(_: PgPoolOptions, database: PgConnectOptions) 
             }
         }
     }
+}
+
+#[sqlx::test(migrations = false)]
+async fn openapi_documents_event_slots(_: PgPoolOptions, database: PgConnectOptions) {
+    let app = TestApp::start(&database).await;
+
+    let document = support::json(app.get("/api-docs/openapi.json").await).await;
+
+    let (list, one) = ("/api/v1/events/{id}/slots", "/api/v1/slots/{id}");
+    let change_errors = ["400", "401", "403", "404", "409", "503"];
+    for (path, method, success, errors, protected) in [
+        (list, "get", "200", &["400", "404", "503"][..], false),
+        (
+            list,
+            "post",
+            "201",
+            &["400", "401", "403", "404", "503"],
+            true,
+        ),
+        (one, "get", "200", &["400", "404", "503"], false),
+        (one, "patch", "200", &change_errors, true),
+        (one, "delete", "204", &change_errors, true),
+    ] {
+        assert_operation(&document, path, method, success, errors, protected);
+    }
+    let parameters = document["paths"][list]["get"]["parameters"]
+        .as_array()
+        .unwrap();
+    let names: Vec<_> = parameters.iter().map(|each| &each["name"]).collect();
+    assert_eq!(names, ["id", "limit", "cursor"]);
+    assert_eq!(parameters[1]["schema"]["minimum"], 1);
+    assert_eq!(parameters[1]["schema"]["maximum"], 100);
+    assert_eq!(parameters[1]["schema"]["default"], 20);
+
+    let schemas = &document["components"]["schemas"];
+    let (create, update) = (
+        &schemas["CreateEventSlotRequest"],
+        &schemas["UpdateEventSlotRequest"],
+    );
+    assert_eq!(
+        create["required"],
+        json!(["starts_at", "ends_at", "capacity"])
+    );
+    assert_eq!(update["required"], json!(null));
+    for request in [create, update] {
+        let properties = &request["properties"];
+        for field in ["starts_at", "ends_at"] {
+            assert_eq!(properties[field]["type"], "string", "{field}");
+            assert_eq!(properties[field]["format"], "date-time", "{field}");
+        }
+        assert_eq!(properties["capacity"]["type"], "integer");
+        assert_eq!(properties["capacity"]["minimum"], 1);
+        assert_eq!(properties["capacity"]["maximum"], 10000);
+    }
+    let response = &schemas["EventSlotResponse"];
+    assert_eq!(
+        response["required"],
+        json!([
+            "id",
+            "event_id",
+            "starts_at",
+            "ends_at",
+            "capacity",
+            "available",
+            "cancelled_at"
+        ])
+    );
+    assert_eq!(
+        response["properties"]["cancelled_at"]["type"],
+        json!(["string", "null"])
+    );
 }

@@ -20,6 +20,8 @@ pub enum ApiError {
     NotFound,
     MethodNotAllowed,
     EmailTaken,
+    SlotCancelled,
+    InvalidState(&'static str),
     Unavailable,
 }
 
@@ -86,6 +88,15 @@ impl IntoResponse for ApiError {
                 "email_taken",
                 "このメールアドレスは登録済みです。",
             ),
+            Self::SlotCancelled => (
+                StatusCode::CONFLICT,
+                "Conflict",
+                "slot_cancelled",
+                "中止した開催枠は削除できません。",
+            ),
+            Self::InvalidState(detail) => {
+                (StatusCode::CONFLICT, "Conflict", "invalid_state", detail)
+            }
             Self::Unavailable => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 "Service Unavailable",
@@ -159,6 +170,9 @@ impl From<EventError> for ApiError {
         match error {
             EventError::NotFound => Self::NotFound,
             EventError::NotOwner => Self::Forbidden,
+            EventError::SlotCancelled => Self::SlotCancelled,
+            EventError::SlotEnded => Self::InvalidState("終了した開催枠の日時は変更できません。"),
+            EventError::InvalidValue(error) => error.into(),
             EventError::Database(error) => error.into(),
         }
     }
