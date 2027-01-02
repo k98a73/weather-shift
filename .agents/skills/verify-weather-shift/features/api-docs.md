@@ -16,7 +16,7 @@ API の利用者が Swagger UI で仕様を読み、そのまま試せる。
 
 Preconditions: `$V doctor <run>` が `ok:`。
 
-- **文書。** `$V req <run> docs-openapi GET /api-docs/openapi.json` → `200`。`paths."/health".get.responses` に `200` と `503` があり、`503` は `application/problem+json`。
+- **文書。** `$V req <run> docs-openapi GET /api-docs/openapi.json` → `200`。`paths."/health".get.responses` に `200` と `503` があり、`503` は `application/problem+json`。`/api/v1/auth/register` と `/api/v1/auth/login` の `post` もある。
 - **UI。** Browser ペインで `<url>/swagger-ui` を開く → `GET /health` の操作が表示される。スクリーンショットを残す。
 
 ## Gotchas

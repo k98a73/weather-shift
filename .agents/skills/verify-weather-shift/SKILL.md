@@ -13,6 +13,7 @@ description: WeatherShift（Rust/Axum + PostgreSQL の HTTP API）を実際に�
 
 - `cargo` と `curl`、`python3`
 - PostgreSQL 18 のバイナリ。既定は `/opt/homebrew/opt/postgresql@18/bin`（`brew install postgresql@18`）。別の場所なら `launch` 時に `PG_BIN` で指定する。以降のコマンドは起動時に保存したパスを使う。
+- root 以外の利用者。PostgreSQL は root では起動しない。root しかいないコンテナでは、`$V` の呼び出しごとに `unshare --user --map-user=1000` を前に付ける。
 
 Docker は要らない。`compose.yaml` と `Dockerfile` の経路はこのスキルでは確認しない。
 
@@ -52,10 +53,10 @@ $V doctor <run>
 ## Drive
 
 ```bash
-$V req <run> <name> <METHOD> <path>
+$V req <run> <name> <METHOD> <path> [json]
 ```
 
-実際の HTTP リクエストを送り、リクエスト行、ステータス、ヘッダー、本文を `evidence/<name>.http` に保存して表示する。`<name>` は機能 ID を付けて、`health-up` のようにする。
+実際の HTTP リクエストを送り、リクエスト行と JSON の本文、応答のステータス、ヘッダー、本文を `evidence/<name>.http` に保存して表示する。`<name>` は機能 ID を付けて、`health-up` のようにする。
 
 | コマンド | 用途 |
 | --- | --- |
