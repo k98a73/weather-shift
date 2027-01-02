@@ -41,7 +41,8 @@ class Checks(unittest.TestCase):
 
     def test_skill_replaced_without_visible_grants(self):
         skill = ".agents/skills/pr/SKILL.md"
-        self.assertTrue(risk(skill, "+../../../docs/x.md"))
+        self.assertTrue(risk(skill, "@@ -0,0 +1 @@\n+../../../docs/x.md\n\\ No newline at end of file"))
+        self.assertIsNone(risk(skill, "@@ -3 +3 @@\n-背景\n+前提と背景"))
         self.assertTrue(risk(skill, status="renamed", previous_filename="docs/x.md"))
 
     def test_secret_scan_suppression(self):

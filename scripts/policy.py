@@ -46,9 +46,11 @@ def reason(change):
     if SCAN_ALLOW.search(added):
         return "secret scan suppression"
     if name.startswith(".agents/skills/"):
-        # 追加が空白のない1行だけなら、リンク先を読ませるシンボリックリンクであり得る。
+        # 全体が改行なしの1語になる差分は、リンク先を読ませるシンボリックリンクであり得る。
         # 移動は差分に元の中身が出ない。
-        if previous or SKILL_GRANTS.search(added) or re.fullmatch(r"\S+", added):
+        link = (re.fullmatch(r"\S+", added) and re.search(r"^@@ -\S+ \+1 @@", patch, re.M)
+                and "\n\\ No newline at end of file" in patch)
+        if previous or link or SKILL_GRANTS.search(added):
             return "agent permission"
     if name.endswith("Cargo.toml"):
         if change["deletions"] or re.search(r"lints|allow|forbid|warn|deny", added) or TARGETS.search(added):

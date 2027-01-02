@@ -80,7 +80,9 @@ def must_require_approval():
     for line in ("allowed-tools: Bash(*)", "hooks:", "!`git push`", "```!"):
         yield "skill-grant", line, change(".agents/skills/pr/SKILL.md", added=[line])
     skill = ".agents/skills/pr/SKILL.md"
-    yield "skill-grant", "symlink", change(skill, added=["../../../docs/x.md"])
+    yield "skill-grant", "symlink", dict(
+        filename=skill, status="added", deletions=0,
+        patch="@@ -0,0 +1 @@\n+../../../docs/x.md\n\\ No newline at end of file")
     yield "skill-grant", "renamed-in", change(
         skill, added=["x y"], status="renamed", previous_filename="docs/x.md")
     for path, line in itertools.product(TEST_FILES, CHECKS):
@@ -108,6 +110,7 @@ def must_not_require_approval():
                  "docs/api/specification.md", "src/infrastructure/database.rs",
                  ".agents/skills/pr/SKILL.md"):
         yield "ordinary", path, change(path, added=["fn example() {}"])
+    yield "ordinary", "japanese-line", change(".agents/skills/pr/SKILL.md", added=["前提と背景"])
     yield "ordinary", "new-test", change("tests/api/health.rs", added=["#[tokio::test]"])
     yield "ordinary", "cfg-test", change("src/lib.rs", added=["#[cfg(test)]\nmod tests;"])
     yield "ordinary", "dependency", change("Cargo.toml", added=['axum = "0.8"'])
