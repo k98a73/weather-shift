@@ -10,7 +10,7 @@ pub enum Role {
     Participant,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct UserId(pub Uuid);
 
 pub struct User {

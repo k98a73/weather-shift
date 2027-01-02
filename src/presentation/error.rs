@@ -1,11 +1,12 @@
 use axum::Json;
-use axum::extract::rejection::JsonRejection;
+use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::application::check_health::DatabaseUnavailable;
+use crate::application::events::EventError;
 use crate::application::login::LoginError;
 use crate::application::register::RegisterError;
 use crate::domain::user::InvalidValue;
@@ -126,6 +127,18 @@ impl From<JsonRejection> for ApiError {
     }
 }
 
+impl From<PathRejection> for ApiError {
+    fn from(_: PathRejection) -> Self {
+        Self::InvalidRequest("ID の形式が正しくありません。")
+    }
+}
+
+impl From<QueryRejection> for ApiError {
+    fn from(_: QueryRejection) -> Self {
+        Self::InvalidRequest("クエリパラメーターの形式が正しくありません。")
+    }
+}
+
 impl From<InvalidValue> for ApiError {
     fn from(InvalidValue(detail): InvalidValue) -> Self {
         Self::InvalidRequest(detail)
@@ -137,6 +150,16 @@ impl From<RegisterError> for ApiError {
         match error {
             RegisterError::EmailTaken => Self::EmailTaken,
             RegisterError::Database(error) => error.into(),
+        }
+    }
+}
+
+impl From<EventError> for ApiError {
+    fn from(error: EventError) -> Self {
+        match error {
+            EventError::NotFound => Self::NotFound,
+            EventError::NotOwner => Self::Forbidden,
+            EventError::Database(error) => error.into(),
         }
     }
 }
