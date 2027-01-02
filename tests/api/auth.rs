@@ -375,3 +375,31 @@ async fn invalid_tokens_are_unauthorized(_: PgPoolOptions, database: PgConnectOp
         }
     }
 }
+
+#[sqlx::test(migrations = false)]
+async fn demo_rejects_registration_but_allows_login(_: PgPoolOptions, database: PgConnectOptions) {
+    let app = TestApp::start(&database).await;
+    let email = "existing@example.com";
+    assert_eq!(
+        app.post(REGISTER, &user(email, "participant"))
+            .await
+            .status(),
+        201
+    );
+    drop(app);
+
+    let demo = TestApp::start_in_mode(&database, Router::new(), true).await;
+    for role in ["organizer", "participant"] {
+        let response = demo.post(REGISTER, &user("new@example.com", role)).await;
+        assert_problem(response, 403, "Forbidden", "demo_restricted").await;
+    }
+    let mut connection = database.connect().await.unwrap();
+    let emails: Vec<String> = sqlx::query_scalar("SELECT email FROM users")
+        .fetch_all(&mut connection)
+        .await
+        .unwrap();
+    connection.close().await.unwrap();
+    assert_eq!(emails, [email]);
+    let credentials = json!({"email": email, "password": PASSWORD});
+    assert_eq!(demo.post(LOGIN, &credentials).await.status(), 200);
+}

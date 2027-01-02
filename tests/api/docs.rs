@@ -44,6 +44,11 @@ async fn openapi_documents_authentication(_: PgPoolOptions, database: PgConnectO
             assert_eq!(problem, "#/components/schemas/Problem", "{path} {status}");
         }
     }
+    assert_eq!(
+        document["paths"]["/api/v1/auth/register"]["post"]["responses"]["403"]["content"]["application/problem+json"]
+            ["schema"]["$ref"],
+        "#/components/schemas/Problem"
+    );
     let schemas = &document["components"]["schemas"];
     let register = &schemas["RegisterRequest"];
     assert_eq!(

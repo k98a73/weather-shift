@@ -29,7 +29,15 @@ impl TestApp {
     }
 
     pub async fn start_with(database: &PgConnectOptions, test_routes: Router) -> Self {
-        let router = app::build(database.to_url_lossy().as_str(), &jwt_secret())
+        Self::start_in_mode(database, test_routes, false).await
+    }
+
+    pub async fn start_in_mode(
+        database: &PgConnectOptions,
+        test_routes: Router,
+        demo_mode: bool,
+    ) -> Self {
+        let router = app::build(database.to_url_lossy().as_str(), &jwt_secret(), demo_mode)
             .await
             .unwrap()
             .merge(test_routes);

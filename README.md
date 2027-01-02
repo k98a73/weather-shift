@@ -47,6 +47,8 @@ docker compose up --build
 
 アプリは起動時にマイグレーションを実行します。起動には、環境変数 `DATABASE_URL` と `JWT_SECRET`（JWT の署名鍵、32 バイト以上）が必要です。compose ではローカル専用の値を設定しています。
 
+公開デモでは起動時に `DEMO_MODE=true` を指定してください。新規登録は `403 demo_restricted` を返し、既存の利用者はログインできます。未設定または `false` の場合は新規登録できます。
+
 - Swagger UI: <http://127.0.0.1:8080/swagger-ui>
 - ヘルスチェック: <http://127.0.0.1:8080/health>
 

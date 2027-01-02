@@ -12,7 +12,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .init();
 
     let config = Config::from_env()?;
-    let router = app::build(&config.database_url, &config.jwt_secret).await?;
+    let router = app::build(&config.database_url, &config.jwt_secret, config.demo_mode).await?;
     let listener = TcpListener::bind(config.bind_address).await?;
     tracing::info!(address = %listener.local_addr()?, "listening");
 

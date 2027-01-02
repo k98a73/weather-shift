@@ -15,6 +15,7 @@ pub enum ApiError {
     Unauthorized,
     InvalidCredentials,
     Forbidden,
+    DemoRestricted,
     NotFound,
     MethodNotAllowed,
     EmailTaken,
@@ -58,6 +59,12 @@ impl IntoResponse for ApiError {
                 "Forbidden",
                 "forbidden",
                 "この操作をする権限がありません。",
+            ),
+            Self::DemoRestricted => (
+                StatusCode::FORBIDDEN,
+                "Forbidden",
+                "demo_restricted",
+                "公開デモでは新規登録できません。",
             ),
             Self::NotFound => (
                 StatusCode::NOT_FOUND,

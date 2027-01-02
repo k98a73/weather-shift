@@ -61,6 +61,7 @@ pub struct LoginResponse {
     responses(
         (status = 201, description = "登録した利用者", body = UserResponse),
         (status = 400, description = "形式や値が不正（`invalid_request`）", body = Problem, content_type = "application/problem+json"),
+        (status = 403, description = "公開デモでは登録不可（`demo_restricted`）", body = Problem, content_type = "application/problem+json"),
         (status = 409, description = "登録済みのメール（`email_taken`）", body = Problem, content_type = "application/problem+json"),
         (status = 503, description = "DB に接続できない（`unavailable`）", body = Problem, content_type = "application/problem+json"),
     )

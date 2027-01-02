@@ -13,9 +13,14 @@ use crate::presentation;
 /// # Errors
 ///
 /// DB に接続できない場合と、マイグレーションに失敗した場合。
-pub async fn build(database_url: &str, jwt_secret: &JwtSecret) -> Result<Router, sqlx::Error> {
+pub async fn build(
+    database_url: &str,
+    jwt_secret: &JwtSecret,
+    demo_mode: bool,
+) -> Result<Router, sqlx::Error> {
     let database = MigratedDatabase::open(database_url).await?;
     Ok(presentation::router(
+        demo_mode,
         HealthCheck::new(database.clone()),
         Register::new(database.clone()),
         Login::new(database, Jwt::new(jwt_secret)),

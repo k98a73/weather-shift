@@ -77,7 +77,7 @@ async fn does_not_start_when_a_migration_failed(_: PgPoolOptions, database: PgCo
     record_migration(&database, i64::MAX, false).await;
 
     assert!(
-        app::build(database.to_url_lossy().as_str(), &jwt_secret())
+        app::build(database.to_url_lossy().as_str(), &jwt_secret(), false)
             .await
             .is_err()
     );
@@ -91,4 +91,16 @@ async fn starts_after_a_newer_revision_migrated(_: PgPoolOptions, database: PgCo
     let app = TestApp::start(&database).await;
 
     assert_eq!(app.get("/health").await.status(), 200);
+}
+
+#[tokio::test]
+async fn rejects_invalid_demo_mode() {
+    let output = run_until_exit(
+        binary()
+            .env("DEMO_MODE", "treu")
+            .env("DATABASE_URL", "postgres://127.0.0.1:1/none"),
+    )
+    .await;
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("DEMO_MODE"));
 }
