@@ -365,12 +365,15 @@ async fn invalid_tokens_are_unauthorized(_: PgPoolOptions, database: PgConnectOp
     ];
 
     for path in ["/test/user", "/test/organizer", "/test/participant"] {
-        assert_problem(app.get(path).await, 401, "Unauthorized", "unauthorized").await;
+        let response = app.get(path).await;
+        assert_eq!(response.headers()["www-authenticate"], "Bearer");
+        assert_problem(response, 401, "Unauthorized", "unauthorized").await;
         let response = get_as(&app, path, &format!("Basic {valid}")).await;
         assert_problem(response, 401, "Unauthorized", "unauthorized").await;
         for (reason, token) in &invalid {
             let response = get_as(&app, path, &format!("Bearer {token}")).await;
             assert_eq!(response.status(), 401, "{reason}");
+            assert_eq!(response.headers()["www-authenticate"], "Bearer", "{reason}");
             assert_problem(response, 401, "Unauthorized", "unauthorized").await;
         }
     }
