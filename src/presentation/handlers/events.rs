@@ -95,13 +95,18 @@ pub struct CreateEventRequest {
     #[schema(schema_with = event_name_schema)]
     name: String,
     #[serde(default)]
-    #[schema(default = "", max_length = 2000, example = "焚き火を囲む1泊2日")]
+    #[schema(
+        default = "",
+        max_length = 2000,
+        pattern = r"^[^\u0000]*$",
+        example = "焚き火を囲む1泊2日"
+    )]
     description: String,
     #[schema(minimum = -90, maximum = 90, example = 35.3606)]
     latitude: f64,
     #[schema(minimum = -180, maximum = 180, example = 138.7274)]
     longitude: f64,
-    #[schema(max_length = 200, example = "ふもとの広場")]
+    #[schema(max_length = 200, pattern = r"^[^\u0000]*$", example = "ふもとの広場")]
     location_name: Option<String>,
     /// 開催する降水確率の上限（%）
     #[schema(minimum = 0, maximum = 100, example = 50)]
@@ -141,7 +146,7 @@ pub struct UpdateEventRequest {
     #[schema(schema_with = event_name_schema)]
     name: Change<String>,
     #[serde(default)]
-    #[schema(value_type = String, max_length = 2000, example = "焚き火を囲む1泊2日")]
+    #[schema(value_type = String, max_length = 2000, pattern = r"^[^\u0000]*$", example = "焚き火を囲む1泊2日")]
     description: Change<String>,
     #[serde(default)]
     #[schema(value_type = f64, minimum = -90, maximum = 90, example = 35.3606)]
@@ -151,7 +156,7 @@ pub struct UpdateEventRequest {
     longitude: Change<f64>,
     /// `null` で値を消す
     #[serde(default)]
-    #[schema(value_type = Option<String>, max_length = 200, example = "ふもとの広場")]
+    #[schema(value_type = Option<String>, max_length = 200, pattern = r"^[^\u0000]*$", example = "ふもとの広場")]
     location_name: Change<Option<String>>,
     /// 開催する降水確率の上限（%）。`null` で値を消す
     #[serde(default)]

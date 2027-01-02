@@ -129,6 +129,13 @@ async fn openapi_documents_events(_: PgPoolOptions, database: PgConnectOptions) 
     assert!(update["description"].as_str().unwrap().contains("null"));
     for request in [create, update] {
         let properties = &request["properties"];
+        for field in ["description", "location_name"] {
+            let pattern =
+                regex::Regex::new(properties[field]["pattern"].as_str().unwrap()).unwrap();
+            assert!(pattern.is_match(""));
+            assert!(pattern.is_match("湖畔\nキャンプ場"));
+            assert!(!pattern.is_match("湖畔\0キャンプ場"));
+        }
         let name = &properties["name"];
         assert!(name.get("maxLength").is_none());
         let pattern = regex::Regex::new(name["pattern"].as_str().unwrap()).unwrap();
