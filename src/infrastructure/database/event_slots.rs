@@ -55,12 +55,16 @@ impl MigratedDatabase {
         limit: i64,
     ) -> Result<Option<Vec<EventSlot>>, sqlx::Error> {
         let rows = sqlx::query(
-            "SELECT s.id, s.event_id, s.starts_at, s.ends_at, s.capacity, s.reserved_count,
-                    s.cancelled_at
+            "SELECT s.*
              FROM events e
-             LEFT JOIN event_slots s ON s.event_id = e.id AND (s.starts_at, s.id) > ($2, $3)
+             LEFT JOIN LATERAL (
+                 SELECT id, event_id, starts_at, ends_at, capacity, reserved_count, cancelled_at
+                 FROM event_slots
+                 WHERE event_id = e.id AND (starts_at, id) > ($2, $3)
+                 ORDER BY starts_at, id LIMIT $4
+             ) s ON true
              WHERE e.id = $1
-             ORDER BY s.starts_at, s.id LIMIT $4",
+             ORDER BY s.starts_at, s.id",
         )
         .bind(event_id.0)
         .bind(after.starts_at)
