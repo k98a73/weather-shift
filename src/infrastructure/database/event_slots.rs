@@ -144,4 +144,12 @@ impl Transaction {
             .await?;
         Ok(())
     }
+
+    pub async fn delete_event_slots_of(&mut self, event_id: EventId) -> Result<(), sqlx::Error> {
+        sqlx::query("DELETE FROM event_slots WHERE event_id = $1")
+            .bind(event_id.0)
+            .execute(&mut *self.0)
+            .await?;
+        Ok(())
+    }
 }

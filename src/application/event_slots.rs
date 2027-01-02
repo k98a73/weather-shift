@@ -99,7 +99,11 @@ impl EventSlots {
 
     pub async fn delete(&self, actor: UserId, id: EventSlotId) -> Result<(), EventError> {
         let (mut transaction, slot) = self.lock_owned_slot(actor, id).await?;
-        delete_locked_slot(&mut transaction, actor, &slot).await?;
+        ensure_deletable(&slot)?;
+        transaction.delete_event_slot(slot.id).await?;
+        transaction
+            .record_operation(actor, Action::Delete, Target::EventSlot(slot.id))
+            .await?;
         transaction.commit().await?;
         Ok(())
     }
@@ -109,7 +113,6 @@ impl EventSlots {
         actor: UserId,
         id: EventSlotId,
     ) -> Result<(Transaction, EventSlot), EventError> {
-        // 開催枠のイベントは変わらないため、ロックする前に読める。
         let event_id = self.find(id).await?.event_id;
         let mut transaction = self.database.begin().await?;
         lock_owned_event(&mut transaction, actor, event_id).await?;
@@ -121,17 +124,9 @@ impl EventSlots {
     }
 }
 
-pub async fn delete_locked_slot(
-    transaction: &mut Transaction,
-    actor: UserId,
-    slot: &EventSlot,
-) -> Result<(), EventError> {
+pub fn ensure_deletable(slot: &EventSlot) -> Result<(), EventError> {
     if slot.cancelled_at.is_some() {
         return Err(EventError::SlotCancelled);
     }
-    transaction.delete_event_slot(slot.id).await?;
-    transaction
-        .record_operation(actor, Action::Delete, Target::EventSlot(slot.id))
-        .await?;
     Ok(())
 }

@@ -45,4 +45,24 @@ impl Transaction {
         .await?;
         Ok(())
     }
+
+    pub async fn record_slot_deletions(
+        &mut self,
+        actor: UserId,
+        slots: &[EventSlotId],
+    ) -> Result<(), sqlx::Error> {
+        let ids: Vec<Uuid> = slots.iter().map(|_| Uuid::now_v7()).collect();
+        let targets: Vec<Uuid> = slots.iter().map(|slot| slot.0).collect();
+        sqlx::query(
+            "INSERT INTO audit_logs (id, actor_id, action, target_type, target_id, detail, created_at)
+             SELECT id, $2, 'event_slot.delete', 'event_slot', target_id, '{}', now()
+             FROM unnest($1::uuid[], $3::uuid[]) AS deleted (id, target_id)",
+        )
+        .bind(ids)
+        .bind(actor.0)
+        .bind(targets)
+        .execute(&mut *self.0)
+        .await?;
+        Ok(())
+    }
 }

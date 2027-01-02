@@ -58,7 +58,6 @@ async fn execute(connection: &mut PgConnection, sql: &str) {
         .unwrap();
 }
 
-/// API では作れない、開始済みや終了済みの開催枠を追加する。
 async fn insert_starting_in(
     connection: &mut PgConnection,
     event: &Value,
@@ -597,7 +596,6 @@ async fn nothing_changes_when_the_operation_cannot_be_recorded(
     );
 }
 
-/// `holding` を実行したままの接続が、送った要求を待たせてからコミットする。
 async fn send_while_locked(
     database: &PgConnectOptions,
     holding: &str,

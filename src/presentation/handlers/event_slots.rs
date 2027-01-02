@@ -118,7 +118,7 @@ impl TryFrom<UpdateEventSlotRequest> for EventSlotChanges {
     }
 }
 
-/// UTC に直し、DB に保存できるマイクロ秒の精度に揃える。
+/// DB に保存できるマイクロ秒の精度に揃える。
 fn parse_timestamp(value: &str) -> Result<OffsetDateTime, InvalidValue> {
     OffsetDateTime::parse(value, &Rfc3339)
         .ok()

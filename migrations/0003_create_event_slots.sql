@@ -12,3 +12,4 @@ CREATE TABLE event_slots (
 );
 
 CREATE INDEX event_slots_event_idx ON event_slots (event_id, starts_at, id);
+CREATE INDEX event_slots_starts_idx ON event_slots (starts_at) WHERE cancelled_at IS NULL;

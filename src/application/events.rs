@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use crate::application::check_health::DatabaseUnavailable;
-use crate::application::event_slots::delete_locked_slot;
+use crate::application::event_slots::ensure_deletable;
 use crate::domain::event::{Event, EventChanges, EventDetails, EventId};
 use crate::domain::event_slot::EventSlotChangeError;
 use crate::domain::user::{InvalidValue, UserId};
@@ -117,9 +117,13 @@ impl Events {
     pub async fn delete(&self, actor: UserId, id: EventId) -> Result<(), EventError> {
         let mut transaction = self.database.begin().await?;
         lock_owned_event(&mut transaction, actor, id).await?;
-        for slot in transaction.lock_event_slots_of(id).await? {
-            delete_locked_slot(&mut transaction, actor, &slot).await?;
+        let slots = transaction.lock_event_slots_of(id).await?;
+        for slot in &slots {
+            ensure_deletable(slot)?;
         }
+        transaction.delete_event_slots_of(id).await?;
+        let slot_ids: Vec<_> = slots.iter().map(|slot| slot.id).collect();
+        transaction.record_slot_deletions(actor, &slot_ids).await?;
         transaction.delete_event(id).await?;
         transaction
             .record_operation(actor, Action::Delete, Target::Event(id))

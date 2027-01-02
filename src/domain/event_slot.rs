@@ -16,14 +16,12 @@ pub struct EventSlot {
     pub cancelled_at: Option<OffsetDateTime>,
 }
 
-/// 一覧での位置。並び順の値をすべて持つため、指す開催枠が削除されても続きを読める。
 pub struct EventSlotPosition {
     pub starts_at: OffsetDateTime,
     pub id: EventSlotId,
 }
 
 impl EventSlotPosition {
-    /// 開催枠は作成した時点より後に始まるため、どの開催枠よりも前になる。
     pub const BEFORE_ALL: Self = Self {
         starts_at: OffsetDateTime::UNIX_EPOCH,
         id: EventSlotId(Uuid::nil()),
