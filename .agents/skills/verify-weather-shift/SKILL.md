@@ -58,6 +58,8 @@ $V req <run> <name> <METHOD> <path> [json]
 
 実際の HTTP リクエストを送り、リクエスト行と JSON の本文、応答のステータス、ヘッダー、本文を `evidence/<name>.http` に保存して表示する。`<name>` は機能 ID を付けて、`health-up` のようにする。
 
+認証が必要な操作では、環境変数 `WEATHER_SHIFT_TOKEN` にログインで得た `access_token` を入れて呼ぶ。証拠には認証の有無だけが残り、トークンは残らない。
+
 | コマンド | 用途 |
 | --- | --- |
 | `$V url <run>` | ベース URL |

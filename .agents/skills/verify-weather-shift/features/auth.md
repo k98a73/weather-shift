@@ -32,5 +32,5 @@ Preconditions: `$V doctor <run>` が `ok:`。本文には架空のデータだ�
 
 ## Gotchas
 
-- 認証が必要なエンドポイントはまだないため、`unauthorized` と `forbidden` はこの手順では確認できない。`tests/api/auth.rs` がテスト用のルートで確かめている。
+- `unauthorized` と `forbidden` は、認証が必要な[イベント](events.md)の手順で確認する。
 - 署名鍵は `launch` のたびに作り直すので、別の run のトークンは使えない。
