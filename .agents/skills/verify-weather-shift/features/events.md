@@ -8,7 +8,7 @@
 - `event-read`: 認証なしで 200。
 - `event-list`: ID の順に `{"items": [], "next_cursor": null}` の形で返す。`limit` は既定20、最大100。
 - `event-update`: 送った項目だけを変える。`location_name`、`max_precipitation_probability`、`max_wind_speed_mps` は `null` で消せる。
-- `event-delete`: 204、本文なし。その後の取得は 404。
+- `event-delete`: 204、本文なし。その後の取得は 404。開催枠があるイベントの削除は[開催枠](slots.md)の手順で確認する。
 - `event-unauthorized` / `event-forbidden`: 未認証は 401、参加者と所有者以外は 403。
 - `event-invalid`: 検証ルールに反する値、UUID でない ID、不正な `limit` と `cursor` は 400。
 - `event-audit`: 作成、変更、削除を `audit_logs` に1件ずつ残す。失敗した操作は残さない。
