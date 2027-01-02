@@ -39,6 +39,11 @@ class Checks(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertTrue(risk(".agents/skills/pr/SKILL.md", "+" + line, deletions=0))
 
+    def test_skill_replaced_without_visible_grants(self):
+        skill = ".agents/skills/pr/SKILL.md"
+        self.assertTrue(risk(skill, "+../../../docs/x.md"))
+        self.assertTrue(risk(skill, status="renamed", previous_filename="docs/x.md"))
+
     def test_secret_scan_suppression(self):
         for marker in ("betterleaks:allow", "gitleaks:allow"):
             with self.subTest(marker=marker):

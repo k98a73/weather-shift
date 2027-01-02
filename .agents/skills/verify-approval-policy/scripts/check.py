@@ -79,6 +79,10 @@ def must_require_approval():
         yield "manifest", case, change("Cargo.toml", added=[text])
     for line in ("allowed-tools: Bash(*)", "hooks:", "!`git push`", "```!"):
         yield "skill-grant", line, change(".agents/skills/pr/SKILL.md", added=[line])
+    skill = ".agents/skills/pr/SKILL.md"
+    yield "skill-grant", "symlink", change(skill, added=["../../../docs/x.md"])
+    yield "skill-grant", "renamed-in", change(
+        skill, added=["x y"], status="renamed", previous_filename="docs/x.md")
     for path, line in itertools.product(TEST_FILES, CHECKS):
         yield "removed-check", f"{path}:{line}", change(path, removed=["    " + line])
     for path in TEST_FILES:
@@ -131,7 +135,7 @@ MUTANTS = {
     "test targets check removed": (" or TARGETS.search(added)", ""),
     "removed asserts ignored": (r"\b(?:(?:debug_)?assert\w*|panic|matches|unreachable)\s*!|", ""),
     "protected paths ignored": ('return "protected path"', "pass"),
-    "skill grants ignored": (' and SKILL_GRANTS.search(added)', " and False"),
+    "skill grants ignored": (' or SKILL_GRANTS.search(added)', ""),
     "everything needs approval": ("    return None\n", '    return "x"\n'),
 }
 
