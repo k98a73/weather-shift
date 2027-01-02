@@ -30,6 +30,15 @@ class Checks(unittest.TestCase):
                       "+#[cfg_attr(test, ignore)]", "-   assert_eq!(a, b);", "-#[tokio::test]"):
             self.assertTrue(risk("src/lib.rs", patch))
 
+    def test_agent_permissions(self):
+        for path in (".agents/agents/poteto-agent.md", ".agents/rules/x.md",
+                     ".agents/hooks.json", ".agents/mcp_config.json"):
+            with self.subTest(path=path):
+                self.assertTrue(risk(path))
+        for line in ("allowed-tools: Bash(*)", "hooks:", '"hooks": {}', "- !`git push`", "```!"):
+            with self.subTest(line=line):
+                self.assertTrue(risk(".agents/skills/pr/SKILL.md", "+" + line, deletions=0))
+
     def test_secret_scan_suppression(self):
         for marker in ("betterleaks:allow", "gitleaks:allow"):
             with self.subTest(marker=marker):

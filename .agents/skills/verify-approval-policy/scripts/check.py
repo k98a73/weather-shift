@@ -32,6 +32,8 @@ TOOL_CONFIGS = (
     "scripts/verify.sh", "scripts/policy.py", "verification/anneal/proof/Proof.lean",
     "migrations/0001_init.sql", "infra/app.tf", "docs/agents/autonomous-development.md",
     "AGENTS.md", ".claude/settings.json",
+    ".agents/agents/poteto-agent.md", ".agents/rules/x.md", ".agents/hooks.json",
+    ".agents/mcp_config.json",
 )
 MANIFEST_EDITS = {
     "autotests": "autotests = false",
@@ -75,6 +77,8 @@ def must_require_approval():
         yield "tool-config", path, change(path, added=["x = 1"])
     for case, text in MANIFEST_EDITS.items():
         yield "manifest", case, change("Cargo.toml", added=[text])
+    for line in ("allowed-tools: Bash(*)", "hooks:", "!`git push`", "```!"):
+        yield "skill-grant", line, change(".agents/skills/pr/SKILL.md", added=[line])
     for path, line in itertools.product(TEST_FILES, CHECKS):
         yield "removed-check", f"{path}:{line}", change(path, removed=["    " + line])
     for path in TEST_FILES:
@@ -97,7 +101,8 @@ def must_not_require_approval():
     """承認なしで通る通常の変更。全部に承認を求める検査は役に立たない。"""
     for path in ("README.md", "src/application/check_health.rs", "docs/articles/tool.md",
                  "src/presentation/error.rs", "docs/adr/0001-x.md",
-                 "docs/api/specification.md", "src/infrastructure/database.rs"):
+                 "docs/api/specification.md", "src/infrastructure/database.rs",
+                 ".agents/skills/pr/SKILL.md"):
         yield "ordinary", path, change(path, added=["fn example() {}"])
     yield "ordinary", "new-test", change("tests/api/health.rs", added=["#[tokio::test]"])
     yield "ordinary", "cfg-test", change("src/lib.rs", added=["#[cfg(test)]\nmod tests;"])
@@ -126,6 +131,7 @@ MUTANTS = {
     "test targets check removed": (" or TARGETS.search(added)", ""),
     "removed asserts ignored": (r"\b(?:(?:debug_)?assert\w*|panic|matches|unreachable)\s*!|", ""),
     "protected paths ignored": ('return "protected path"', "pass"),
+    "skill grants ignored": (' and SKILL_GRANTS.search(added)', " and False"),
     "everything needs approval": ("    return None\n", '    return "x"\n'),
 }
 

@@ -10,8 +10,11 @@ PROTECTED = re.compile(
     r"\.cargo|\.mcp\.json|\.betterleaksignore|scripts|verification|"
     r"deny\.toml|\.?clippy\.toml|rust-toolchain[^/]*|build\.rs|migrations?|"
     r"infra|terraform|iam)(/|$)"
+    r"|^\.agents/(agents|rules|hooks\.json|mcp_config\.json)(/|$)"
     r"|^docs/agents/|\.(sql|tf|tfvars|tf\.json)$", re.I
 )
+# スキルの文書のうち、権限の事前許可、hooks、読み込み時のコマンド実行を足す行。
+SKILL_GRANTS = re.compile(r"""^\s*["']?(allowed-tools|hooks)["']?\s*:|(^|\s)!`|^\s*```!""", re.M)
 SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(?:r#)?(allow|expect|ignore|cfg_attr|path)\b")
 # #[cfg(test)] はテストを置くたびに増えるため除く。
 CFG = re.compile(r"#\s*!?\s*\[\s*(?:r#)?cfg\b(?!\s*\(\s*test\s*\)\s*\])")
@@ -42,6 +45,8 @@ def reason(change):
     added = "\n".join(line[1:] for line in patch.splitlines() if line.startswith("+"))
     if SCAN_ALLOW.search(added):
         return "secret scan suppression"
+    if name.startswith(".agents/skills/") and SKILL_GRANTS.search(added):
+        return "agent permission"
     if name.endswith("Cargo.toml"):
         if change["deletions"] or re.search(r"lints|allow|forbid|warn|deny", added) or TARGETS.search(added):
             return "manifest policy"
