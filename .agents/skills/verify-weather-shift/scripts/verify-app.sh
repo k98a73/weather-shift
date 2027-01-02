@@ -9,7 +9,7 @@ usage() {
     cat >&2 <<'EOF'
 usage: verify-app.sh launch
        verify-app.sh <command> <run-id> [args]
-commands: doctor | url | req <name> <METHOD> <path> | db-stop | db-start | app-stop | cleanup
+commands: doctor | url | req <name> <METHOD> <path> [json] | db-stop | db-start | app-stop | cleanup
 EOF
     exit 2
 }
@@ -96,8 +96,11 @@ print(paths[0])
     "$pg_bin/initdb" -D "$state/pg" -U postgres -A trust -E UTF8 --locale=C >/dev/null
     db_start
 
+    local jwt_secret
+    jwt_secret="$(python3 -I -c 'import secrets; print(secrets.token_hex(32))')"
     DATABASE_URL="postgres://postgres@127.0.0.1:$(cat "$state/db.port")/postgres" \
         BIND_ADDRESS=127.0.0.1:0 \
+        JWT_SECRET="$jwt_secret" \
         nohup "$state/weather-shift" >"$evidence/app.log" 2>&1 </dev/null &
     echo $! >"$state/app.pid"
 
@@ -131,14 +134,15 @@ doctor() {
 }
 
 request() {
-    [ $# -eq 3 ] || usage
+    [ $# -eq 3 ] || [ $# -eq 4 ] || usage
     local name="$1" method="$2" path="$3" out url
     out="$evidence/$name.http"
     url="$(cat "$state/url")$path"
     local flags=(-sS -i --max-time 10 -X "$method")
     [ "$method" = HEAD ] && flags=(-sS --max-time 10 --head)
+    [ $# -eq 4 ] && flags+=(-H 'content-type: application/json' --data-raw "$4")
     {
-        echo "$method $url"
+        echo "$method $url${4:+ $4}"
         echo
         curl "${flags[@]}" "$url"
         echo

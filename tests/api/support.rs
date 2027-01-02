@@ -1,13 +1,23 @@
 use std::io;
 use std::net::SocketAddr;
 
-use reqwest::{Method, Response};
+use axum::Router;
+use reqwest::header::CONTENT_TYPE;
+use reqwest::{Method, RequestBuilder, Response};
 use serde_json::Value;
 use sqlx::postgres::PgConnectOptions;
 use sqlx::{AssertSqlSafe, ConnectOptions};
 use tokio::net::TcpListener;
 use tokio::task::JoinSet;
 use weather_shift::app;
+use weather_shift::config::JwtSecret;
+
+/// 受け付ける最短の32バイト。
+pub const JWT_SECRET: &str = "test-only-jwt-secret-of-32-bytes";
+
+pub fn jwt_secret() -> JwtSecret {
+    JwtSecret::parse(JWT_SECRET.to_owned()).unwrap()
+}
 
 pub struct TestApp {
     address: SocketAddr,
@@ -16,7 +26,15 @@ pub struct TestApp {
 
 impl TestApp {
     pub async fn start(database: &PgConnectOptions) -> Self {
-        let router = app::build(database.to_url_lossy().as_str()).await.unwrap();
+        Self::start_with(database, Router::new()).await
+    }
+
+    /// アプリに、テストだけで使うルートを加えて起動する。
+    pub async fn start_with(database: &PgConnectOptions, test_routes: Router) -> Self {
+        let router = app::build(database.to_url_lossy().as_str(), &jwt_secret())
+            .await
+            .unwrap()
+            .merge(test_routes);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let mut server = JoinSet::new();
@@ -27,9 +45,18 @@ impl TestApp {
         }
     }
 
+    pub fn builder(&self, method: Method, path: &str) -> RequestBuilder {
+        reqwest::Client::new().request(method, format!("http://{}{path}", self.address))
+    }
+
     pub async fn request(&self, method: Method, path: &str) -> Response {
-        reqwest::Client::new()
-            .request(method, format!("http://{}{path}", self.address))
+        self.builder(method, path).send().await.unwrap()
+    }
+
+    pub async fn post(&self, path: &str, body: &Value) -> Response {
+        self.builder(Method::POST, path)
+            .header(CONTENT_TYPE, "application/json")
+            .body(body.to_string())
             .send()
             .await
             .unwrap()
