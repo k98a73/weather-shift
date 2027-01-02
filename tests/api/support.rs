@@ -3,8 +3,8 @@ use std::net::SocketAddr;
 
 use reqwest::{Method, Response};
 use serde_json::Value;
-use sqlx::ConnectOptions;
 use sqlx::postgres::PgConnectOptions;
+use sqlx::{AssertSqlSafe, ConnectOptions};
 use tokio::net::TcpListener;
 use tokio::task::JoinSet;
 use weather_shift::app;
@@ -38,6 +38,22 @@ impl TestApp {
     pub async fn get(&self, path: &str) -> Response {
         self.request(Method::GET, path).await
     }
+}
+
+pub async fn drop_database(database: &PgConnectOptions) {
+    let name = database.get_database().unwrap();
+    let mut server = database
+        .clone()
+        .database("postgres")
+        .connect()
+        .await
+        .unwrap();
+    sqlx::query(AssertSqlSafe(format!(
+        r#"DROP DATABASE "{name}" WITH (FORCE)"#
+    )))
+    .execute(&mut server)
+    .await
+    .unwrap();
 }
 
 pub async fn json(response: Response) -> Value {
